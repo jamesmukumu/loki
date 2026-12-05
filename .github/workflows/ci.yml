@@ -1,0 +1,75 @@
+name: CI
+
+on:
+    push:
+        branches: [main, master]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    verify:
+        runs-on: ubuntu-latest
+
+        env:
+            APP_ENV: testing
+            DB_CONNECTION: sqlite
+            DB_DATABASE: ':memory:'
+            CACHE_STORE: array
+            SESSION_DRIVER: array
+            QUEUE_CONNECTION: sync
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v4
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, pdo_sqlite
+                  coverage: none
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22'
+                  cache: npm
+
+            - name: Install PHP dependencies
+              run: composer install --no-interaction --no-progress --prefer-dist
+
+            - name: Install JavaScript dependencies
+              run: npm ci
+
+            - name: Prepare application
+              run: |
+                  cp .env.example .env
+                  php artisan key:generate --ansi
+
+            - name: Build client and SSR bundles
+              run: npm run build
+
+            - name: Run application tests
+              run: php artisan test --compact
+
+            - name: Start and check Inertia SSR
+              shell: bash
+              run: |
+                  mkdir -p storage/logs
+                  nohup php artisan inertia:start-ssr --runtime=node > storage/logs/ssr.log 2>&1 &
+                  ssr_pid=$!
+
+                  for attempt in {1..20}; do
+                      if php artisan inertia:check-ssr --no-interaction; then
+                          kill "$ssr_pid" || true
+                          exit 0
+                      fi
+
+                      sleep 1
+                  done
+
+                  cat storage/logs/ssr.log
+                  kill "$ssr_pid" || true
+                  exit 1
