@@ -12,6 +12,6 @@ export default defineConfig({
         react(),
     ],
     ssr: {
-        noExternal: ['primereact'],
+        noExternal: true,
     },
 });

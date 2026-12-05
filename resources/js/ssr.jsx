@@ -31,4 +31,5 @@ createServer((page) =>
             );
         },
     }),
+    Number(process.env.INERTIA_SSR_PORT || 13714),
 );
