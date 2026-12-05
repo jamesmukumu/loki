@@ -12,6 +12,10 @@ on:
 permissions:
     contents: read
 
+concurrency:
+    group: loki-production-deployment
+    cancel-in-progress: false
+
 jobs:
     deploy:
         if: ${{ github.event.workflow_run.conclusion == 'success' }}
@@ -63,6 +67,7 @@ jobs:
                   rsync --archive --delete \
                       --exclude '.env' \
                       --exclude '.git/' \
+                      --exclude 'shared/' \
                       --exclude 'node_modules/' \
                       --exclude 'vendor/' \
                       --exclude 'public/build/' \
