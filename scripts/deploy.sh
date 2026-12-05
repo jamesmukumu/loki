@@ -5,7 +5,7 @@ set -eu
 APP_DIR="${VPS_APP_DIR:-/opt/loki}"
 IMAGE_NAME="${LOKI_IMAGE_NAME:-loki-website:latest}"
 CONTAINER_NAME="${LOKI_CONTAINER_NAME:-loki-website}"
-APP_PORT="${APP_PORT:-8000}"
+APP_PORT="${APP_PORT:-8500}"
 
 cd "$APP_DIR"
 
