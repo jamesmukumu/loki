@@ -84,7 +84,7 @@ docker build -t loki-website .
 Run it with the required application environment variables, including `APP_KEY` and the PostgreSQL connection values:
 
 ```bash
-docker run --env-file .env -p 8000:8000 loki-website
+docker run --env-file .env -p 8500:8000 loki-website
 ```
 
 The container starts Laravel and the Inertia SSR server together. Its health check verifies both the Laravel `/up` endpoint and the SSR server.
