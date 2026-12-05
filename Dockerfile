@@ -26,8 +26,8 @@ RUN npm run build
 
 FROM php:8.4-cli-alpine AS app
 
-RUN apk add --no-cache curl nodejs npm postgresql-dev \
-    && docker-php-ext-install pdo_pgsql \
+RUN apk add --no-cache curl nodejs npm postgresql-dev supervisor oniguruma-dev \
+    && docker-php-ext-install pdo_pgsql pcntl mbstring \
     && rm -rf /var/cache/apk/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -38,6 +38,10 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=frontend /app/public/build ./public/build
 COPY --from=frontend /app/bootstrap/ssr ./bootstrap/ssr
+COPY scripts/supervisord.conf /etc/supervisord.conf
+
+RUN composer dump-autoload --no-dev --optimize --no-scripts \
+    && php artisan package:discover --no-interaction
 
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
