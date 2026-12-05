@@ -84,10 +84,26 @@ docker build -t loki-website .
 Run it with the required application environment variables, including `APP_KEY` and the PostgreSQL connection values:
 
 ```bash
-docker run --env-file .env -p 8000:8000 loki-website
+docker run --env-file .env -p 8500:8000 loki-website
 ```
 
 The container starts Laravel and the Inertia SSR server together. Its health check verifies both the Laravel `/up` endpoint and the SSR server.
+
+The production deployment workflow syncs the application to `/opt/loki` on the VPS. It exposes Loki on VPS port `8500` and maps that to the container's internal port `8000`. The Docker image uses `/var/www/html` as its internal application directory. Keep the production `.env` at `/opt/loki/.env`; it is preserved during deployments.
+
+Provision the VPS directory once before the first deployment:
+
+```bash
+sudo mkdir -p /opt/loki
+sudo chown -R deploy:deploy /opt/loki
+sudo usermod -aG docker deploy
+```
+
+Log out and back in as `deploy`, then confirm Docker can run without `sudo`:
+
+```bash
+docker ps
+```
 
 ## Testing
 
