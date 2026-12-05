@@ -16,8 +16,9 @@ jobs:
     deploy:
         if: ${{ github.event.workflow_run.conclusion == 'success' }}
         runs-on: ubuntu-latest
+        environment: vps-production
         env:
-            VPS_APP_DIR: /opt/loki
+            VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
             APP_PORT: 8500
 
         steps:
@@ -29,7 +30,7 @@ jobs:
             - name: Configure SSH
               uses: webfactory/ssh-agent@v0.9.1
               with:
-                  ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+                  ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
 
             - name: Install VPS host key
               run: |
@@ -38,13 +39,13 @@ jobs:
                   printf '%s\n' "${SSH_KNOWN_HOSTS}" > ~/.ssh/known_hosts
                   chmod 600 ~/.ssh/known_hosts
               env:
-                  SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+                  SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
 
             - name: Prepare VPS application directory
               run: |
                   ssh -o StrictHostKeyChecking=yes \
-                      -p "${{ secrets.DEPLOY_PORT || 22 }}" \
-                      "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                      -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
+                      "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
                       "mkdir -p '${VPS_APP_DIR}' && test -w '${VPS_APP_DIR}'"
 
             - name: Upload application source
@@ -57,12 +58,12 @@ jobs:
                       --exclude 'public/build/' \
                       --exclude 'bootstrap/ssr/' \
                       --exclude 'storage/logs/*' \
-                      -e "ssh -o StrictHostKeyChecking=yes -p ${{ secrets.DEPLOY_PORT || 22 }}" \
-                      ./ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${VPS_APP_DIR}/"
+                      -e "ssh -o StrictHostKeyChecking=yes -p ${{ secrets.VPS_SSH_PORT || 22 }}" \
+                      ./ "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}:${VPS_APP_DIR}/"
 
             - name: Build and restart Docker application
               run: |
                   ssh -o StrictHostKeyChecking=yes \
-                      -p "${{ secrets.DEPLOY_PORT || 22 }}" \
-                      "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+                      -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
+                      "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
                       "cd '${VPS_APP_DIR}' && VPS_APP_DIR='${VPS_APP_DIR}' APP_PORT='${APP_PORT}' sh scripts/deploy.sh"
