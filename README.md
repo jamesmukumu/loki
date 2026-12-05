@@ -89,6 +89,22 @@ docker run --env-file .env -p 8000:8000 loki-website
 
 The container starts Laravel and the Inertia SSR server together. Its health check verifies both the Laravel `/up` endpoint and the SSR server.
 
+The production deployment workflow syncs the application to `/opt/loki` on the VPS. The Docker image uses `/var/www/html` as its internal application directory. Keep the production `.env` at `/opt/loki/.env`; it is preserved during deployments.
+
+Provision the VPS directory once before the first deployment:
+
+```bash
+sudo mkdir -p /opt/loki
+sudo chown -R deploy:deploy /opt/loki
+sudo usermod -aG docker deploy
+```
+
+Log out and back in as `deploy`, then confirm Docker can run without `sudo`:
+
+```bash
+docker ps
+```
+
 ## Testing
 
 Run the application test suite with:
