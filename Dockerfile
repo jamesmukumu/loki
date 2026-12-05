@@ -12,7 +12,7 @@ RUN composer install \
     --prefer-dist \
     --optimize-autoloader
 
-FROM node:22-alpine AS frontend
+FROM node:22-alpine3.22 AS frontend
 
 WORKDIR /app
 
@@ -24,13 +24,16 @@ COPY --from=vendor /app/vendor ./vendor
 
 RUN npm run build
 
-FROM php:8.4-cli-alpine AS app
+FROM php:8.4-cli-alpine3.22 AS app
 
-RUN apk add --no-cache curl nodejs npm postgresql-dev supervisor oniguruma-dev \
+RUN apk add --no-cache curl libstdc++ libgcc postgresql-dev supervisor oniguruma-dev \
     && docker-php-ext-install pdo_pgsql pcntl mbstring \
     && rm -rf /var/cache/apk/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
+
+RUN node --version | grep '^v22\.'
 
 WORKDIR /var/www/html
 

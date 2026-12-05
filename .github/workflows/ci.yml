@@ -51,6 +51,15 @@ jobs:
             - name: Build client and SSR bundles
               run: npm run build
 
+            - name: Verify SSR without node_modules
+              run: node scripts/check-ssr.mjs
+
+            - name: Build production Docker image
+              run: docker build --tag loki-ci .
+
+            - name: Verify SSR inside production image
+              run: docker run --rm --entrypoint node loki-ci scripts/check-ssr.mjs
+
             - name: Run application tests
               run: php artisan test --compact
 
