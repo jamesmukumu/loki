@@ -12,6 +12,10 @@ on:
 permissions:
     contents: read
 
+concurrency:
+    group: loki-production-deployment
+    cancel-in-progress: false
+
 jobs:
     deploy:
         if: ${{ github.event.workflow_run.conclusion == 'success' }}
@@ -48,11 +52,22 @@ jobs:
                       "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
                       "mkdir -p '${VPS_APP_DIR}' && test -w '${VPS_APP_DIR}'"
 
+            - name: Install production environment
+              run: |
+                  printf '%s\n' "${VPS_APP_ENV}" | \
+                      ssh -o StrictHostKeyChecking=yes \
+                          -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
+                          "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
+                          "umask 077 && cat > '${VPS_APP_DIR}/.env'"
+              env:
+                  VPS_APP_ENV: ${{ secrets.VPS_APP_ENV }}
+
             - name: Upload application source
               run: |
                   rsync --archive --delete \
                       --exclude '.env' \
                       --exclude '.git/' \
+                      --exclude 'shared/' \
                       --exclude 'node_modules/' \
                       --exclude 'vendor/' \
                       --exclude 'public/build/' \
