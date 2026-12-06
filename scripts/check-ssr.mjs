@@ -65,7 +65,7 @@ try {
     const body = await response.text();
     assert.ok(body.length, `SSR returned an empty response: ${logs}`);
     const rendered = JSON.parse(body);
-    assert.ok(rendered.body.includes('Laravel'), 'Expected server-rendered Welcome content');
+    assert.ok(rendered.body.includes('Loki Technologies'), 'Expected server-rendered Loki homepage content');
     console.log('Standalone SSR health and page rendering passed without node_modules.');
 } finally {
     if (server && server.exitCode === null) {

@@ -1,3 +1,62 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.services-section { padding: 24px max(24px, calc((100vw - 1240px) / 2)) 64px; background: radial-gradient(ellipse at 100% 70%, #eed2f3 0, transparent 50%), radial-gradient(ellipse at 65% 100%, #bcf9ee 0, transparent 55%), #f7f9fc; }
+.services-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.services-intro { align-self: center; padding: 32px 0; }
+.section-eyebrow { font: 600 15px/1.4 ui-monospace, monospace; color: #929ca7; }
+.section-rule { height: 1px; margin: 16px 0; background: linear-gradient(90deg, #f02edc, #00e5ce, #79ffd6); }
+.services-intro h2, .values-copy h2 { font-size: 36px; font-weight: 500; line-height: 1.18; letter-spacing: -.03em; }
+.services-intro > p:last-of-type { margin-top: 18px; color: #858e9b; font-size: 16px; line-height: 1.3; }
+.services-cta { display: inline-flex; align-items: center; gap: 20px; padding: 17px 20px; margin-top: 30px; background: #e2e4e8; color: #202020; font: 13px/1.4 ui-monospace, monospace; }
+.services-cta:hover { background: #d5d8de; }
+.service-card { background: #fff; }
+.service-image { height: 350px; overflow: hidden; position: relative; }
+.service-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(125deg, #5c00b828, transparent 50%, #00c78828); pointer-events: none; }
+.service-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.service-card:hover img { transform: scale(1.035); }
+.service-copy { padding: 25px 30px 28px; }
+.service-copy h3 { font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: -.025em; }
+.service-copy p { margin-top: 16px; font-size: 16px; line-height: 1.3; }
+.values-section { background: #041322; color: #fff; padding: 48px max(24px, calc((100vw - 1240px) / 2)); }
+.values-inner { display: grid; grid-template-columns: 1.35fr 1fr; gap: 90px; align-items: center; }
+.values-copy > p:not(.section-eyebrow), .value-description p { color: #a3adba; font-size: 16px; line-height: 1.4; margin-top: 18px; max-width: 600px; }
+.value-description { min-height: 114px; margin-top: 26px; }
+.value-description h3 { color: #70e9dd; font-size: 19px; font-weight: 500; }
+.value-description p { margin-top: 8px; }
+.values-pause { color: #a3adba; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; margin-top: 18px; }
+.values-engine { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; justify-self: center; }
+.engine-art { width: 100%; height: 100%; overflow: visible; }
+.engine-segment { fill: #202d3e; transition: fill .6s ease, filter .6s ease; }
+.engine-segment.is-active { fill: url(#value-gradient); filter: drop-shadow(0 0 16px #00d6c044); }
+.engine-seams { stroke: #adc3d0; stroke-width: .6; stroke-dasharray: 5 6; opacity: .55; }
+.engine-trace { transform-origin: 230px 230px; transition: transform 1.1s cubic-bezier(.4, 0, .2, 1); }
+.engine-trace path { fill: none; stroke: #d9ffff; stroke-width: 1.2; filter: drop-shadow(0 0 5px #00ddc5); }
+.engine-hub-border { fill: #041322; }
+.engine-hub { fill: #15202c; stroke: #667386; stroke-width: .5; }
+.engine-logo { position: absolute; width: 24%; height: 12%; object-fit: contain; left: 38%; top: 44%; filter: brightness(0) invert(1); }
+.engine-label { position: absolute; transform: translate(-50%, -50%); color: #a1adbc; font-size: clamp(13px, 1.45vw, 18px); padding: 8px; transition: color .6s ease; }
+.engine-label.is-active { color: #fff; }
+.engine-label-0 { left: 50%; top: 19%; }
+.engine-label-1 { left: 80%; top: 50%; }
+.engine-label-2 { left: 50%; top: 81%; }
+.engine-label-3 { left: 19%; top: 50%; }
+.engine-label:focus-visible, .services-cta:focus-visible, .values-pause:focus-visible { outline: 2px solid #60e9d7; outline-offset: 4px; }
+@media (max-width: 1023px) {
+    .services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .services-intro { grid-column: 1 / -1; max-width: 520px; }
+    .values-inner { gap: 32px; grid-template-columns: 1fr 1fr; }
+    .service-image { height: 280px; }
+}
+@media (max-width: 639px) {
+    .services-grid, .values-inner { grid-template-columns: 1fr; }
+    .services-intro h2, .values-copy h2 { font-size: 32px; }
+    .service-image { height: 280px; }
+    .service-copy { padding: 24px; }
+    .values-section { padding-top: 48px; padding-bottom: 48px; }
+    .engine-label { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .engine-trace, .engine-segment, .engine-label, .service-image img { transition: none; }
+}
