@@ -5,6 +5,9 @@ import { PrimeReactProvider } from 'primereact/api';
 import ReactDOMServer from 'react-dom/server';
 import { route } from '../../vendor/tightenco/ziggy';
 
+import ThemeProvider from '@/Components/ThemeProvider';
+import { createAppStore } from '@/Store';
+
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createServer((page) =>
@@ -18,6 +21,7 @@ createServer((page) =>
                 import.meta.glob('./Pages/**/*.jsx'),
             ),
         setup: ({ App, props }) => {
+            const { store } = createAppStore(page.props.theme?.preference);
             global.route = (name, params, absolute) =>
                 route(name, params, absolute, {
                     ...page.props.ziggy,
@@ -25,9 +29,9 @@ createServer((page) =>
                 });
 
             return (
-                <PrimeReactProvider value={{ ripple: true }}>
+                <ThemeProvider store={store}><PrimeReactProvider value={{ ripple: true }}>
                     <App {...props} />
-                </PrimeReactProvider>
+                </PrimeReactProvider></ThemeProvider>
             );
         },
     }),

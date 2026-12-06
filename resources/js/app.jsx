@@ -7,6 +7,9 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { PrimeReactProvider } from 'primereact/api';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 
+import ThemeProvider from '@/Components/ThemeProvider';
+import { createAppStore } from '@/Store';
+
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
@@ -17,21 +20,14 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.jsx'),
         ),
     setup({ el, App, props }) {
-        if (import.meta.env.SSR) {
-            hydrateRoot(
-                el,
-                <PrimeReactProvider value={{ ripple: true }}>
-                    <App {...props} />
-                </PrimeReactProvider>,
-            );
-            return;
-        }
-
-        createRoot(el).render(
-            <PrimeReactProvider value={{ ripple: true }}>
-                <App {...props} />
-            </PrimeReactProvider>,
+        const { store } = createAppStore(props.initialPage.props.theme?.preference, true);
+        const application = (
+            <ThemeProvider store={store}>
+                <PrimeReactProvider value={{ ripple: true }}><App {...props} /></PrimeReactProvider>
+            </ThemeProvider>
         );
+        if (el.hasChildNodes()) hydrateRoot(el, application);
+        else createRoot(el).render(application);
     },
     progress: {
         color: '#4B5563',

@@ -51,6 +51,9 @@ jobs:
             - name: Build client and SSR bundles
               run: npm run build
 
+            - name: Verify theme store and cookie persistence
+              run: node --test tests/theme.test.mjs
+
             - name: Verify SSR without node_modules
               run: node scripts/check-ssr.mjs
 

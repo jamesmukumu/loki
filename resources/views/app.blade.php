@@ -1,8 +1,22 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php
+    $themePreference = in_array(request()->cookie('loki-theme'), ['light', 'dark', 'system'], true)
+        ? request()->cookie('loki-theme') : 'system';
+@endphp
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ $themePreference === 'dark' ? 'dark' : '' }}" style="color-scheme: {{ $themePreference === 'dark' ? 'dark' : 'light' }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <script>
+            (() => {
+                const storedTheme = @json($themePreference);
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const dark = storedTheme === 'dark' || (storedTheme === 'system' && prefersDark);
+                document.documentElement.classList.toggle('dark', dark);
+                document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            })();
+        </script>
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
