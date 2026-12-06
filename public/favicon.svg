@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">Loki Technologies</title>
+  <desc id="desc">The Loki K mark in purple and teal on a navy tile</desc>
+  <defs>
+    <linearGradient id="tile" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#101d43"/>
+      <stop offset="1" stop-color="#07112d"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="27" y1="31" x2="50" y2="11" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5b16ff"/>
+      <stop offset="1" stop-color="#8a42ff"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="28" y1="33" x2="51" y2="54" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#08d8bd"/>
+      <stop offset="1" stop-color="#00b8d9"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#020617" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#tile)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#38518c" stroke-opacity=".55" stroke-width="1.5"/>
+  <g filter="url(#shadow)">
+    <path d="M20 14h8v15.25L43.7 14H54L37.8 31.3 54 50H43.6L28 35.25V50h-8V14Z" fill="#dbeafe"/>
+    <path d="M28 30.8 43.7 14H54L35.3 33.5 28 30.8Z" fill="url(#violet)"/>
+    <path d="M28 33.2 43.7 50H54L35.3 30.5 28 33.2Z" fill="url(#teal)"/>
+  </g>
+</svg>

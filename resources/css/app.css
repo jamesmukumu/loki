@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+#nprogress .bar { background: linear-gradient(90deg, #e229d9, #8c73dc, #00daca) !important; }
+#nprogress .peg { box-shadow: 0 0 10px #00daca, 0 0 5px #00daca !important; }
+.dark #nprogress .bar { background: linear-gradient(90deg, #f879ec, #b9a0ff, #35e4d3) !important; }
+.dark #nprogress .peg { box-shadow: 0 0 10px #35e4d3, 0 0 5px #35e4d3 !important; }
+
 .loki-hero { position: relative; overflow: hidden; background: #faf8f5; }
 .loki-hero-image { position: absolute; right: 0; bottom: 0; height: 100%; width: auto; max-width: none; }
 .loki-hero-inner { position: relative; max-width: 1280px; margin: auto; min-height: 620px; display: flex; align-items: center; padding: 72px 32px; }

@@ -1,5 +1,7 @@
 <?php
 
+use App\EnquiryService;
+use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -11,8 +13,11 @@ Route::get('/', function () {
         'canRegister' => Route::has('register'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
+        'enquiryServices' => EnquiryService::options(),
     ]);
 });
+
+Route::post('/enquiries', [EnquiryController::class, 'store'])->name('enquiries.store');
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');

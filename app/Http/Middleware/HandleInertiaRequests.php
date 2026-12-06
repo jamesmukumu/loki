@@ -32,6 +32,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'flash' => [
+                'enquiryReference' => fn () => $request->session()->get('enquiryReference'),
+            ],
             'theme' => [
                 'preference' => in_array($request->cookie('loki-theme'), ['light', 'dark', 'system'], true)
                     ? $request->cookie('loki-theme') : 'system',
