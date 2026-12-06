@@ -14,7 +14,7 @@ export default function ServicesSection() {
                     <div className="section-rule" />
                     <h2>The power of<br />thoughtful<br />technology</h2>
                     <p>Software that makes a difference, across your business, your team, and the people you serve.</p>
-                    <a href="#contact" className="services-cta">EXPLORE YOUR NEXT PROJECT <span aria-hidden="true">↘</span></a>
+                    <a href="#contact" className="site-cta services-cta">Explore your next project <i className="pi pi-arrow-down-right" aria-hidden="true" /></a>
                 </div>
                 {services.map((service) => (
                     <article className="service-card" key={service.title}>
