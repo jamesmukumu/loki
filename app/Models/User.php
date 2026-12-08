@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\SendPasswordResetEmail;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,6 +17,11 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public function sendPasswordResetNotification($token): void
+    {
+        SendPasswordResetEmail::dispatch($this, $token);
+    }
 
     /**
      * Get the attributes that should be cast.

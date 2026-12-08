@@ -30,9 +30,12 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'flash' => [
+                'success' => fn () => $request->session()->get('success'),
                 'enquiryReference' => fn () => $request->session()->get('enquiryReference'),
             ],
             'theme' => [
@@ -40,7 +43,12 @@ class HandleInertiaRequests extends Middleware
                     ? $request->cookie('loki-theme') : 'system',
             ],
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    ...$user->toArray(),
+                    'profile_photo_url' => $user->profile_photo
+                        ? route('profile.photo.show', ['v' => hash('sha256', $user->profile_photo)])
+                        : null,
+                ] : null,
             ],
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

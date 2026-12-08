@@ -1,55 +1,22 @@
-import InputError from '@/Components/InputError';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
+import AuthField from '@/Components/AuthField';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function ForgotPassword({ status }) {
-    const { data, setData, post, processing, errors } = useForm({
-        email: '',
-    });
+    const { data, setData, post, processing, errors } = useForm({ email: '' });
 
-    const submit = (e) => {
-        e.preventDefault();
-
+    function submit(event) {
+        event.preventDefault();
         post(route('password.email'));
-    };
+    }
 
-    return (
-        <GuestLayout>
-            <Head title="Forgot Password" />
-
-            <div className="mb-4 text-sm text-gray-600">
-                Forgot your password? No problem. Just let us know your email
-                address and we will email you a password reset link that will
-                allow you to choose a new one.
-            </div>
-
-            {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
-
-            <form onSubmit={submit}>
-                <TextInput
-                    id="email"
-                    type="email"
-                    name="email"
-                    value={data.email}
-                    className="mt-1 block w-full"
-                    isFocused={true}
-                    onChange={(e) => setData('email', e.target.value)}
-                />
-
-                <InputError message={errors.email} className="mt-2" />
-
-                <div className="mt-4 flex items-center justify-end">
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Email Password Reset Link
-                    </PrimaryButton>
-                </div>
-            </form>
-        </GuestLayout>
-    );
+    return <GuestLayout title="Forgot your password?" subtitle={null}>
+        <Head title="Forgot Password" />
+        {status && <p className="workspace-notice" role="status">{status}</p>}
+        <form className="auth-form" onSubmit={submit}>
+            <AuthField id="email" label="Email address" type="email" autoComplete="email" autoFocus required value={data.email} onChange={event => setData('email', event.target.value)} error={errors.email} />
+            <button type="submit" className="site-cta" disabled={processing}>{processing ? 'Requesting link…' : 'Send reset link'}<i className={processing ? 'pi pi-spinner pi-spin' : 'pi pi-arrow-right'} aria-hidden="true" /></button>
+            <Link className="workspace-text-link" href={route('login')}>Back to sign in</Link>
+        </form>
+    </GuestLayout>;
 }

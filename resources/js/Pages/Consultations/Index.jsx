@@ -1,0 +1,15 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import ConsultationTable from '@/Components/ConsultationTable';
+
+export default function Index({ consultations, filters, services }) {
+    const { data, setData, get, processing, errors } = useForm({ search: filters.search || '', status: filters.status || '', service: filters.service || '' });
+    function search(event) { event.preventDefault(); get(route('consultations.index'), { preserveState: true, replace: true }); }
+    return <AuthenticatedLayout title="Enquiries" subtitle="Every enquiry is the start of a possibility. Find it, read it, take it forward."><Head title="Enquiries" />
+        <section className="workspace-panel"><div className="panel-heading"><div><span className="workspace-eyebrow">ALL CONVERSATIONS</span><h2>Enquiry inbox <span className="count-label">{consultations.total}</span></h2></div></div>
+            <form className="consultation-filters" onSubmit={search}><div className="search-field"><label className="sr-only" htmlFor="search">Search enquiries</label><i className="pi pi-search" aria-hidden="true" /><input id="search" placeholder="Search name, email or reference…" value={data.search} onChange={e => setData('search', e.target.value)} maxLength={255} /></div><label className="filter-select"><span className="sr-only">Status</span><select value={data.status} onChange={e => setData('status', e.target.value)}><option value="">All statuses</option><option value="pending">Pending</option><option value="resolved">Resolved</option></select></label><label className="filter-select"><span className="sr-only">Service</span><select value={data.service} onChange={e => setData('service', e.target.value)}><option value="">All services</option>{services.map(service => <option key={service.value} value={service.value}>{service.label}</option>)}</select></label><button className="workspace-button" disabled={processing}>{processing ? 'Searching…' : 'Apply'}</button><Link className="workspace-text-link" href={route('consultations.index')}>Reset</Link>{Object.values(errors).map(error => <p className="field-error" key={error}>{error}</p>)}</form>
+            <ConsultationTable consultations={consultations.data} emptyMessage="No enquiries match these filters. Try another search or reset the filters." />
+            {consultations.total > 0 && <div className="pagination"><span>Showing {consultations.from}–{consultations.to} of {consultations.total}</span><nav aria-label="Enquiry pages">{consultations.links.map((link, index) => { const label = index === 0 ? 'Previous' : index === consultations.links.length - 1 ? 'Next' : link.label === '&hellip;' ? '…' : link.label; return link.url ? <Link key={index} href={link.url} preserveScroll aria-current={link.active ? 'page' : undefined} className={link.active ? 'is-active' : ''}>{label}</Link> : <span key={index} aria-disabled="true">{label}</span>; })}</nav></div>}
+        </section>
+    </AuthenticatedLayout>;
+}

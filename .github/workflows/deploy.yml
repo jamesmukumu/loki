@@ -76,8 +76,10 @@ jobs:
                       -e "ssh -o StrictHostKeyChecking=yes -p ${{ secrets.VPS_SSH_PORT || 22 }}" \
                       ./ "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}:${VPS_APP_DIR}/"
 
-            - name: Build and restart Docker application
+            - name: Build and restart Docker application with refreshed storage link
               run: |
+                  # Container startup runs php artisan storage:link --force --no-interaction
+                  # after mounting the persistent uploads volume.
                   ssh -o StrictHostKeyChecking=yes \
                       -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
                       "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
