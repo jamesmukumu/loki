@@ -19,7 +19,7 @@ export default function ConfirmPassword() {
     };
 
     return (
-        <GuestLayout>
+        <GuestLayout title="Confirm it’s you." subtitle="Enter your password to continue.">
             <Head title="Confirm Password" />
 
             <div className="mb-4 text-sm text-gray-600">

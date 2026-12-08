@@ -1,18 +1,17 @@
-import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Link } from '@inertiajs/react';
+import ThemeToggle from '@/Components/ThemeToggle';
+import '../../css/workspace.css';
 
-export default function GuestLayout({ children }) {
-    return (
-        <div className="flex min-h-screen flex-col items-center bg-gray-100 pt-6 sm:justify-center sm:pt-0">
-            <div>
-                <Link href="/">
-                    <ApplicationLogo className="h-20 w-20 fill-current text-gray-500" />
-                </Link>
-            </div>
-
-            <div className="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg">
-                {children}
-            </div>
-        </div>
-    );
+export default function GuestLayout({ children, title = 'Your Loki workspace', subtitle = 'Good ideas deserve a great place to start.', footer }) {
+    return <main className="workspace auth-page">
+        <aside className="auth-visual">
+            <img className="auth-image" src="/images/auth-infrastructure.svg" alt="" />
+            <Link href="/" className="auth-brand" aria-label="Loki Technologies home"><img src="/images/loki-figtree.svg" alt="Loki Technologies" /></Link>
+        </aside>
+        <section className="auth-content" aria-label="Account access">
+            <div className="auth-top"><Link href="/" className="auth-mobile-brand"><img src="/images/loki-logo-.png" alt="Loki Technologies" /></Link><ThemeToggle /></div>
+            <div className="auth-card"><header><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</header>{children}{footer && <div className="auth-footer">{footer}</div>}</div>
+            <Link className="auth-home" href="/"><i className="pi pi-arrow-left" aria-hidden="true" /> Back to website</Link>
+        </section>
+    </main>;
 }

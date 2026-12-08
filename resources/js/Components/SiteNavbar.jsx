@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { toggleTheme } from '@/Store/themeSlice';
+import ThemeToggle from '@/Components/ThemeToggle';
 
 const links = [
     { label: 'What we do', href: '#services' },
@@ -12,10 +11,7 @@ const links = [
 
 export default function SiteNavbar() {
     const [isOpen, setIsOpen] = useState(false);
-    const dispatch = useDispatch();
     const closeMenu = () => setIsOpen(false);
-
-    const switchTheme = () => dispatch(toggleTheme(window.matchMedia('(prefers-color-scheme: dark)').matches));
 
     return (
         <header className="site-navbar sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-lg">
@@ -27,8 +23,8 @@ export default function SiteNavbar() {
                     {links.map((link) => <a key={link.href} href={link.href} className="text-sm font-medium text-slate-800 transition brand-gradient-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-4">{link.label}</a>)}
                 </nav>
                 <a href="#contact" className="site-cta navbar-cta">Start a conversation</a>
-                <button type="button" className="theme-toggle" onClick={switchTheme} aria-label="Toggle light and dark appearance" title="Toggle light and dark appearance"><i className="pi pi-sun theme-sun" aria-hidden="true" /><i className="pi pi-moon theme-moon" aria-hidden="true" /><span className="theme-toggle-thumb" aria-hidden="true" /></button>
-                <button type="button" className="inline-flex items-center justify-center rounded-lg p-2 text-slate-900 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 lg:hidden" aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)}>
+                <ThemeToggle />
+                <button type="button" className="inline-flex items-center justify-center rounded-full p-2 text-slate-900 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 lg:hidden" aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)}>
                     <span className="sr-only">{isOpen ? 'Close menu' : 'Open menu'}</span>
                     <i className={`pi ${isOpen ? 'pi-times' : 'pi-bars'} text-2xl`} aria-hidden="true" />
                 </button>

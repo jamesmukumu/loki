@@ -22,7 +22,7 @@ export default function ResetPassword({ token, email }) {
     };
 
     return (
-        <GuestLayout>
+        <GuestLayout title="A fresh start." subtitle="Choose a new password for your Loki account.">
             <Head title="Reset Password" />
 
             <form onSubmit={submit}>

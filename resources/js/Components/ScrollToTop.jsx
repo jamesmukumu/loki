@@ -17,7 +17,7 @@ export default function ScrollToTop() {
             type="button"
             onClick={scrollToTop}
             aria-label="Scroll back to top"
-            className={`fixed bottom-8 right-8 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-slate-950 text-white shadow-lg transition-all duration-300 hover:bg-violet-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
+            className={`site-cta fixed bottom-8 right-8 z-40 h-14 w-14 !p-0 shadow-lg transition-all duration-300 ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
         >
             <i className="pi pi-arrow-up text-xl" aria-hidden="true" />
         </button>

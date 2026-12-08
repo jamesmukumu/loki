@@ -15,6 +15,8 @@ bootstrap/ssr
 # Rebuild Laravel manifests against production dependencies, not CI's dev vendor.
 bootstrap/cache/*.php
 storage/logs/*
+storage/app/private/*
+storage/app/public/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*

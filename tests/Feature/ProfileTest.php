@@ -83,3 +83,24 @@ test('correct password must be provided to delete account', function () {
 
     $this->assertNotNull($user->fresh());
 });
+
+test('profile changes reject another users name and email', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+
+    $this->actingAs($user)->patch('/profile', [
+        'name' => $other->name,
+        'email' => $other->email,
+    ])->assertSessionHasErrors(['name', 'email']);
+
+    $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]);
+});
+
+test('users can save their unchanged profile name and email', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->patch('/profile', [
+        'name' => $user->name,
+        'email' => $user->email,
+    ])->assertSessionHasNoErrors()->assertRedirect('/profile');
+});
