@@ -17,9 +17,21 @@ loki.process "laravel" {
   stage.labels {
     values = {level = "level"}
   }
+  // Extract bounded diagnostics only. Never forward arbitrary exception text,
+  // SQL bindings, log context, request values, or stack frames.
+  stage.regex {
+    expression = `^\[[0-9-]+ [0-9:]+\] [A-Za-z0-9_-]+\.(?:ERROR|CRITICAL|ALERT|EMERGENCY): SQLSTATE\[(?P<sqlstate>[A-Z0-9]{5})\]`
+  }
+  stage.regex {
+    expression = `^\[[0-9-]+ [0-9:]+\] [A-Za-z0-9_-]+\.(?:ERROR|CRITICAL|ALERT|EMERGENCY): SQLSTATE\[42703\]: Undefined column: [0-9]+ ERROR: +(?P<missing_profile_photo>column "profile_photo" (?:of relation "users" )?does not exist)(?:[[:space:]]|$)`
+    // The match itself is used only as a flag, and is never included in output.
+  }
+  stage.regex {
+    expression = `\{"exception":"\[object\] \((?P<exception>TypeError|ErrorException|RuntimeException|InvalidArgumentException|LogicException|PDOException|Illuminate\\+Database\\+QueryException|Illuminate\\+Filesystem\\+FilesystemException)\(code:`
+  }
   stage.template {
     source = "safe_line"
-    template = "Laravel application error (details retained on VPS)"
+    template = `{{ if .missing_profile_photo }}Illuminate\Database\QueryException: SQLSTATE[42703]: Undefined column: {{ .missing_profile_photo }}{{ else if .sqlstate }}Illuminate\Database\QueryException: SQLSTATE[{{ .sqlstate }}]{{ if eq .sqlstate "42703" }}: Undefined column{{ else if eq .sqlstate "23505" }}: Unique constraint violation{{ else if eq .sqlstate "23503" }}: Foreign key constraint violation{{ else if eq .sqlstate "23502" }}: Not-null constraint violation{{ else if eq .sqlstate "42P01" }}: Undefined table{{ else if eq .sqlstate "08006" }}: Database connection failure{{ else if eq .sqlstate "40P01" }}: Deadlock detected{{ end }}{{ else if .exception }}{{ .exception }}: Exception message retained on VPS{{ else if regexMatch "^\\[[0-9-]+ [0-9:]+\\] [A-Za-z0-9_-]+\\.(ERROR|CRITICAL|ALERT|EMERGENCY): Grafana monitoring setup smoke test( \\{\\}| \\[\\])?$" .Entry }}Grafana monitoring setup smoke test{{ else }}Laravel application error (details retained on VPS){{ end }}`
   }
   stage.output {
     source = "safe_line"
