@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\contacts;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -34,6 +35,8 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'contactDetails' => fn () => contacts::query()->first()?->only(contacts::PUBLIC_FIELDS),
+            'contactSetupRequired' => fn () => $user !== null && ! contacts::query()->exists(),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'enquiryReference' => fn () => $request->session()->get('enquiryReference'),

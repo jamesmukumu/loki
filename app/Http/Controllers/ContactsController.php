@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\SaveContactRequest;
+use App\Models\contacts;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ContactsController extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('Contacts/Edit', [
+            'contact' => contacts::query()->first()?->only(contacts::PUBLIC_FIELDS),
+            'socialIcons' => contacts::SOCIAL_ICONS,
+        ]);
+    }
+
+    public function store(SaveContactRequest $request): RedirectResponse
+    {
+        try {
+            $contact = new contacts($request->validated());
+            $contact->singleton_key = 1;
+            $contact->user_id = $request->user()->id;
+            $contact->saveOrFail();
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages([
+                'contact' => 'Contact details already exist. Reload this page to edit them.',
+            ]);
+        }
+
+        return to_route('contacts.index')->with('success', 'Contact details created successfully.');
+    }
+
+    public function update(SaveContactRequest $request): RedirectResponse
+    {
+        contacts::query()->where('singleton_key', 1)->firstOrFail()->update($request->validated());
+
+        return to_route('contacts.index')->with('success', 'Contact details updated successfully.');
+    }
+}

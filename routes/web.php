@@ -3,6 +3,7 @@
 use App\EnquiryService;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\ContactsController;
 use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
@@ -23,6 +24,9 @@ Route::get('/', function () {
 Route::post('/enquiries', [EnquiryController::class, 'store'])->name('enquiries.store');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/dashboard/contacts', [ContactsController::class, 'index'])->name('contacts.index');
+    Route::post('/dashboard/contacts', [ContactsController::class, 'store'])->name('contacts.store');
+    Route::patch('/dashboard/contacts', [ContactsController::class, 'update'])->name('contacts.update');
     Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
     Route::get('/dashboard/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
     Route::get('/dashboard/consultations/{enquiry}', [ConsultationController::class, 'show'])->name('consultations.show');

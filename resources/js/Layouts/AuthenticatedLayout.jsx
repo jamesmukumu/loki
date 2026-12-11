@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import ThemeToggle from '@/Components/ThemeToggle';
+import ContactSetupModal from '@/Components/ContactSetupModal';
 import UserAvatar from '@/Components/UserAvatar';
 import { Tooltip } from 'primereact/tooltip';
 import '../../css/workspace.css';
@@ -8,6 +9,7 @@ import '../../css/workspace.css';
 const navigation = [
     { label: 'Overview', name: 'dashboard', icon: 'pi-th-large' },
     { label: 'Enquiries', name: 'consultations.index', icon: 'pi-comments' },
+    { label: 'Contacts', name: 'contacts.index', icon: 'pi-address-book' },
     { label: 'Profile', name: 'profile.edit', icon: 'pi-user' },
 ];
 
@@ -70,6 +72,7 @@ export default function AuthenticatedLayout({ children, title = 'Overview', subt
         return () => document.removeEventListener('keydown', escape);
     }, []);
     return <div className={'workspace admin-shell' + (iconOnly ? ' is-collapsed' : '')}>
+        <ContactSetupModal show={Boolean(props.contactSetupRequired) && !route().current('contacts.*')} />
         {iconOnly && <Tooltip key={url} target=".sidebar-tooltip-target" position="right" event="both" showDelay={200} className="workspace-sidebar-tooltip" />}
         {open && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setOpen(false)} />}
         <aside ref={sidebar} id="admin-navigation" inert={mobile && !open ? '' : undefined} className={'admin-sidebar' + (open ? ' is-open' : '')}>
