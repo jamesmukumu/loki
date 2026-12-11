@@ -1,48 +1,54 @@
-name: Loki VPS build cache cleanup
+name: Loki Grafana monitoring retry
 
 on:
   push:
     branches: [ops/loki-disk-check-dec11]
     paths: [.github/workflows/loki-disk-check.yml]
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: loki-production-deployment
   cancel-in-progress: false
 
 jobs:
-  clean-build-cache:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Clear unused Loki Docker build cache once'
+  retry-monitoring:
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Retry Loki Grafana monitoring only'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     environment: vps-production
     steps:
+      - name: Check out the deployed master revision for file verification
+        uses: actions/checkout@v4
+        with:
+          ref: 170d431391d558b6a2cf177100a43c94706dd28a
+          persist-credentials: false
       - name: Configure the existing deploy SSH identity
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      - name: Clear unused build cache and verify free space
+      - name: Retry and verify monitoring only
+        shell: bash
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ secrets.VPS_SSH_USER }}
           SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
           SSH_PORT: ${{ secrets.VPS_SSH_PORT || 22 }}
+          GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
+          GRAFANA_LOKI_URL: ${{ vars.GRAFANA_LOKI_URL }}
+          GRAFANA_LOKI_INSTANCE_ID: ${{ vars.GRAFANA_LOKI_INSTANCE_ID }}
         run: |
-          set -eu
+          set -euo pipefail
+          test -n "$GRAFANA_LOKI_TOKEN"
+          [[ "$GRAFANA_LOKI_URL" =~ ^https://logs-prod-[0-9]+\.grafana\.net/loki/api/v1/push$ ]]
+          [[ "$GRAFANA_LOKI_INSTANCE_ID" =~ ^[0-9]+$ ]]
           umask 077
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/loki_known_hosts
-          ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
-          set -eu
-          echo '=== Before cleanup ==='
-          df -hP /opt/loki
-          result=$(docker builder prune --all --force)
-          printf '%s\n' "$result" | tail -n 1
-          echo '=== After cleanup ==='
-          df -hP /opt/loki
-          docker system df
-          printf 'Loki health HTTP: '
-          curl -fsS --max-time 8 --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8500/up
-          REMOTE
+          ssh_args=(-T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST")
+          sha256sum scripts/monitor-laravel.sh scripts/laravel.alloy | ssh "${ssh_args[@]}" 'cd /opt/loki && sha256sum -c -'
+          ssh "${ssh_args[@]}" 'df -hP /opt/loki && curl -fsS --max-time 8 -o /dev/null http://127.0.0.1:8500/up'
+          printf '%s' "$GRAFANA_LOKI_TOKEN" | ssh "${ssh_args[@]}" 'set -eu; umask 077; dir=/opt/loki/shared; mkdir -p "$dir"; tmp=$(mktemp "$dir/.grafana-token.XXXXXX"); trap '''rm -f "$tmp"''' EXIT; cat > "$tmp"; test -s "$tmp"; mv -f "$tmp" "$dir/grafana-loki-token"'
+          ssh "${ssh_args[@]}" "cd /opt/loki && VPS_APP_DIR=/opt/loki GRAFANA_LOKI_URL='$GRAFANA_LOKI_URL' GRAFANA_LOKI_INSTANCE_ID='$GRAFANA_LOKI_INSTANCE_ID' sh scripts/monitor-laravel.sh"
+          ssh "${ssh_args[@]}" 'curl -fsS --max-time 8 -o /dev/null -w "Loki health HTTP: %{http_code}\n" http://127.0.0.1:8500/up'
