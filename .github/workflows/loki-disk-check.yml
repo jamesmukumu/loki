@@ -1,54 +1,98 @@
-name: Loki Grafana monitoring retry
+name: Loki upload diagnostics
 
 on:
   push:
     branches: [ops/loki-disk-check-dec11]
     paths: [.github/workflows/loki-disk-check.yml]
 
-permissions:
-  contents: read
-
-concurrency:
-  group: loki-production-deployment
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  retry-monitoring:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Retry Loki Grafana monitoring only'
+  diagnose:
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Diagnose Loki upload 500 privately'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
     environment: vps-production
+    timeout-minutes: 4
     steps:
-      - name: Check out the deployed master revision for file verification
-        uses: actions/checkout@v4
-        with:
-          ref: 170d431391d558b6a2cf177100a43c94706dd28a
-          persist-credentials: false
       - name: Configure the existing deploy SSH identity
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      - name: Retry and verify monitoring only
+      - name: Check schema, logging route and sanitized error categories
         shell: bash
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ secrets.VPS_SSH_USER }}
           SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
           SSH_PORT: ${{ secrets.VPS_SSH_PORT || 22 }}
-          GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
-          GRAFANA_LOKI_URL: ${{ vars.GRAFANA_LOKI_URL }}
-          GRAFANA_LOKI_INSTANCE_ID: ${{ vars.GRAFANA_LOKI_INSTANCE_ID }}
         run: |
           set -euo pipefail
-          test -n "$GRAFANA_LOKI_TOKEN"
-          [[ "$GRAFANA_LOKI_URL" =~ ^https://logs-prod-[0-9]+\.grafana\.net/loki/api/v1/push$ ]]
-          [[ "$GRAFANA_LOKI_INSTANCE_ID" =~ ^[0-9]+$ ]]
           umask 077
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/loki_known_hosts
-          ssh_args=(-T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST")
-          sha256sum scripts/monitor-laravel.sh scripts/laravel.alloy | ssh "${ssh_args[@]}" 'cd /opt/loki && sha256sum -c -'
-          ssh "${ssh_args[@]}" 'df -hP /opt/loki && curl -fsS --max-time 8 -o /dev/null http://127.0.0.1:8500/up'
-          printf '%s' "$GRAFANA_LOKI_TOKEN" | ssh "${ssh_args[@]}" 'set -eu; umask 077; dir=/opt/loki/shared; mkdir -p "$dir"; tmp=$(mktemp "$dir/.grafana-token.XXXXXX"); trap "rm -f -- $tmp" 0; cat > "$tmp"; test -s "$tmp"; mv -f "$tmp" "$dir/grafana-loki-token"'
-          ssh "${ssh_args[@]}" "cd /opt/loki && VPS_APP_DIR=/opt/loki GRAFANA_LOKI_URL='$GRAFANA_LOKI_URL' GRAFANA_LOKI_INSTANCE_ID='$GRAFANA_LOKI_INSTANCE_ID' sh scripts/monitor-laravel.sh"
-          ssh "${ssh_args[@]}" 'curl -fsS --max-time 8 -o /dev/null -w "Loki health HTTP: %{http_code}\n" http://127.0.0.1:8500/up'
+          ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
+          set -eu
+          df -hP /opt/loki
+          docker exec -i --workdir /var/www/html loki-website php -d display_errors=0 -d log_errors=0 2>/dev/null <<'PHP'
+          <?php
+          try {
+              require 'vendor/autoload.php';
+              $app = require 'bootstrap/app.php';
+              $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              $default = config('logging.default');
+              $allow = ['stack','single','daily','monthly','stderr','errorlog','syslog','null','emergency'];
+              $name = static fn ($v) => is_string($v) && in_array($v, $allow, true) ? $v : 'other';
+              echo 'APP_LOG_CHANNEL=', $name($default), PHP_EOL;
+              echo 'APP_STACK_CHANNELS=', implode(',', array_map($name, (array) config('logging.channels.stack.channels'))), PHP_EOL;
+              $levels = ['debug','info','notice','warning','error','critical','alert','emergency'];
+              $level = config('logging.channels.single.level');
+              echo 'APP_FILE_LOG_LEVEL=', in_array($level, $levels, true) ? $level : 'other', PHP_EOL;
+              try {
+                  echo 'PROFILE_PHOTO_COLUMN=', Illuminate\Support\Facades\Schema::hasColumn('users', 'profile_photo') ? 'present' : 'missing', PHP_EOL;
+              } catch (Throwable $e) {
+                  echo 'PROFILE_SCHEMA_CHECK_FAILED', PHP_EOL;
+              }
+              $folder = storage_path('app/private/profilephotos');
+              echo 'PRIVATE_PHOTO_FOLDER=', is_writable($folder) ? 'writable' : (is_dir($folder) ? 'not_writable' : 'missing'), PHP_EOL;
+              echo 'PHP_FILEINFO=', extension_loaded('fileinfo') ? 'enabled' : 'missing', PHP_EOL;
+              $minimum = date('Y-m-d H:i:s', time() - 7200);
+              $summaries = [];
+              foreach (array_slice(glob(storage_path('logs/laravel*.log')) ?: [], -4) as $path) {
+                  $file = basename($path);
+                  if (!preg_match('/^laravel(?:-\d{4}-\d{2}(?:-\d{2})?)?\.log$/D', $file)) continue;
+                  $fp = fopen($path, 'rb');
+                  if (!$fp) continue;
+                  fseek($fp, max(0, filesize($path) - 524288));
+                  $raw = stream_get_contents($fp, 524288);
+                  fclose($fp);
+                  preg_match_all('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] [A-Za-z0-9_-]+\.(ERROR|CRITICAL|ALERT|EMERGENCY):([^\r\n]*)/m', $raw, $matches, PREG_SET_ORDER);
+                  foreach ($matches as $m) {
+                      if ($m[1] < $minimum) continue;
+                      $h = $m[3];
+                      $category = match (true) {
+                          str_contains($h, 'Grafana monitoring setup smoke test') => 'setup_test',
+                          str_contains($h, 'No space left on device') => 'disk_full',
+                          str_contains($h, 'Permission denied') => 'permission_denied',
+                          stripos($h, 'sqlstate[42703]') !== false && str_contains($h, 'profile_photo') => 'missing_photo_column',
+                          stripos($h, 'sqlstate[') !== false => 'database_error',
+                          str_contains($h, 'Unable to write') => 'storage_write_error',
+                          str_contains($h, 'finfo') || str_contains($h, 'mime type') => 'image_type_detection',
+                          default => 'other_laravel_error',
+                      };
+                      $key = $file . ' ' . $m[2] . ' ' . $category;
+                      $summaries[$key] = ($summaries[$key] ?? 0) + 1;
+                  }
+              }
+              foreach ($summaries as $category => $count) echo 'LARAVEL_ERROR_SUMMARY ', $category, ' count=', $count, PHP_EOL;
+              if (!$summaries) echo 'LARAVEL_ERROR_SUMMARY none in checked files', PHP_EOL;
+          } catch (Throwable $e) {
+              echo 'APP_CONFIGURATION_CHECK_FAILED', PHP_EOL;
+              exit(1);
+          }
+          PHP
+          docker logs --since 2h loki-website 2>&1 | awk '
+            /\/profile\/photo/ {photo++}
+            /PHP Fatal error|Uncaught/ {fatal++}
+            /production\.(ERROR|CRITICAL|ALERT|EMERGENCY):/ { laravel++; if ($0 ~ /SQLSTATE/) sql++; if ($0 ~ /Permission denied/) permissions++; if ($0 ~ /No space left on device/) disk++; if ($0 ~ /finfo|mime type/) mime++ }
+            END { printf "CONTAINER_SUMMARY photo_requests=%d php_fatals=%d laravel_errors=%d db_errors=%d permission_errors=%d disk_errors=%d mime_errors=%d\n",photo,fatal,laravel,sql,permissions,disk,mime }'
+          REMOTE
