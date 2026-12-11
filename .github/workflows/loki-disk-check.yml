@@ -1,4 +1,4 @@
-name: Loki upload diagnostics
+name: Loki collector error details rollout
 
 on:
   push:
@@ -6,19 +6,22 @@ on:
     paths: [.github/workflows/loki-disk-check.yml]
 
 permissions: {}
+concurrency:
+  group: loki-production-deployment
+  cancel-in-progress: false
 
 jobs:
-  diagnose:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Match Laravel upload log timestamps'
+  collector:
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Roll out tested Loki collector diagnostics'
     runs-on: ubuntu-latest
     environment: vps-production
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - name: Configure the existing deploy SSH identity
+      - name: Configure the existing deployment SSH identity
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      - name: Match allowlisted error timestamps without printing messages
+      - name: Update only the log collector and check site health
         shell: bash
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
@@ -32,27 +35,90 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/loki_known_hosts
           ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
           set -eu
-          docker exec -i --workdir /var/www/html loki-website php -d display_errors=0 -d log_errors=0 2>/dev/null <<'PHP'
-          <?php
-          require 'vendor/autoload.php';
-          $app = require 'bootstrap/app.php';
-          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-          $file = storage_path('logs/laravel.log');
-          $fp = fopen($file, 'rb');
-          fseek($fp, max(0, filesize($file) - 524288));
-          $raw = stream_get_contents($fp, 524288);
-          fclose($fp);
-          preg_match_all('/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] [A-Za-z0-9_-]+\.(?:ERROR|CRITICAL|ALERT|EMERGENCY):([^\r\n]*)/m', $raw, $rows, PREG_SET_ORDER);
-          $minimum = date('Y-m-d H:i:s', time() - 21600);
-          $eat = new DateTimeZone('Africa/Nairobi');
-          foreach ($rows as $row) {
-              if ($row[1] < $minimum) continue;
-              $isTest = str_contains($row[2], 'Grafana monitoring setup smoke test');
-              $isUpload = stripos($row[2], 'sqlstate[42703]') !== false && str_contains($row[2], 'profile_photo');
-              if ($isTest || $isUpload) {
-                  $time = (new DateTimeImmutable($row[1]))->setTimezone($eat)->format('Y-m-d H:i:s');
-                  echo ($isTest ? 'SETUP_TEST_EAT ' : 'UPLOAD_500_EAT '), $time, PHP_EOL;
-              }
+          export VPS_APP_DIR=/opt/loki
+          export GRAFANA_LOKI_URL=https://logs-prod-028.grafana.net/loki/api/v1/push
+          export GRAFANA_LOKI_INSTANCE_ID=1907526
+          cd "$VPS_APP_DIR"
+          config=scripts/laravel.alloy
+          monitor=scripts/monitor-laravel.sh
+          printf '%s\n' '102475266aa937c44693c3dfec9bb7e7ab3ff2ff1c0438b6eeb31c7db99b0b23  scripts/laravel.alloy' '9850575cb6c7d8942d0f7162b259075d123d39d0f1a0fcecb81d1f29924bc5a5  scripts/monitor-laravel.sh' | sha256sum -c -
+          app_before=$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' loki-website)
+          curl -fsS --max-time 10 http://127.0.0.1:8500/up >/dev/null
+          tmp=$(mktemp -d "$VPS_APP_DIR/shared/collector-details.XXXXXX")
+          changed=0
+          restore() {
+              rc=$?
+              trap - EXIT HUP INT TERM
+              if [ "$rc" -ne 0 ] && [ "$changed" -eq 1 ]; then
+                  mv -f "$tmp/original.alloy" "$config"
+                  sh "$monitor" || echo "Collector rollback needs attention." >&2
+              fi
+              rm -rf -- "$tmp"
+              exit "$rc"
           }
-          PHP
+          trap restore EXIT
+          trap 'exit 1' HUP INT TERM
+          cp -p "$config" "$tmp/original.alloy"
+          cat > "$tmp/next.alloy" <<'ALLOY'
+          loki.source.file "laravel" {
+            targets = [{"__path__" = "/var/log/loki-app/laravel.log", "service_name" = "loki-website", "environment" = "production"}]
+            forward_to = [loki.process.laravel.receiver]
+            tail_from_end = true
+          }
+
+          loki.process "laravel" {
+            forward_to = [loki.write.cloud.receiver]
+
+            stage.match {
+              selector = "{service_name=\"loki-website\"} !~ \"^\\\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\\\] [A-Za-z0-9_-]+\\\\.(?P<level>ERROR|CRITICAL|ALERT|EMERGENCY):\""
+              action = "drop"
+            }
+            stage.regex {
+              expression = "^\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\] [A-Za-z0-9_-]+\\.(?P<level>ERROR|CRITICAL|ALERT|EMERGENCY):"
+            }
+            stage.labels {
+              values = {level = "level"}
+            }
+            // Extract bounded diagnostics only. Never forward arbitrary exception text,
+            // SQL bindings, log context, request values, or stack frames.
+            stage.regex {
+              expression = `^\[[0-9-]+ [0-9:]+\] [A-Za-z0-9_-]+\.(?:ERROR|CRITICAL|ALERT|EMERGENCY): SQLSTATE\[(?P<sqlstate>[A-Z0-9]{5})\]`
+            }
+            stage.regex {
+              expression = `^\[[0-9-]+ [0-9:]+\] [A-Za-z0-9_-]+\.(?:ERROR|CRITICAL|ALERT|EMERGENCY): SQLSTATE\[42703\]: Undefined column: [0-9]+ ERROR: +(?P<missing_profile_photo>column "profile_photo" (?:of relation "users" )?does not exist)(?:[[:space:]]|$)`
+              // The match itself is used only as a flag, and is never included in output.
+            }
+            stage.regex {
+              expression = `\{"exception":"\[object\] \((?P<exception>TypeError|ErrorException|RuntimeException|InvalidArgumentException|LogicException|PDOException|Illuminate\\+Database\\+QueryException|Illuminate\\+Filesystem\\+FilesystemException)\(code:`
+            }
+            stage.template {
+              source = "safe_line"
+              template = `{{ if .missing_profile_photo }}Illuminate\Database\QueryException: SQLSTATE[42703]: Undefined column: {{ .missing_profile_photo }}{{ else if .sqlstate }}Illuminate\Database\QueryException: SQLSTATE[{{ .sqlstate }}]{{ if eq .sqlstate "42703" }}: Undefined column{{ else if eq .sqlstate "23505" }}: Unique constraint violation{{ else if eq .sqlstate "23503" }}: Foreign key constraint violation{{ else if eq .sqlstate "23502" }}: Not-null constraint violation{{ else if eq .sqlstate "42P01" }}: Undefined table{{ else if eq .sqlstate "08006" }}: Database connection failure{{ else if eq .sqlstate "40P01" }}: Deadlock detected{{ end }}{{ else if .exception }}{{ .exception }}: Exception message retained on VPS{{ else if regexMatch "^\\[[0-9-]+ [0-9:]+\\] [A-Za-z0-9_-]+\\.(ERROR|CRITICAL|ALERT|EMERGENCY): Grafana monitoring setup smoke test( \\{\\}| \\[\\])?$" .Entry }}Grafana monitoring setup smoke test{{ else }}Laravel application error (details retained on VPS){{ end }}`
+            }
+            stage.output {
+              source = "safe_line"
+            }
+            stage.label_drop {
+              values = ["filename"]
+            }
+          }
+
+          loki.write "cloud" {
+            endpoint {
+              url = sys.env("GRAFANA_LOKI_URL")
+              basic_auth {
+                username = sys.env("GRAFANA_LOKI_INSTANCE_ID")
+                password_file = "/run/secrets/grafana-loki-token"
+              }
+            }
+          }
+          ALLOY
+          printf '%s  %s\n' '5323c63ea6dbb67d87db2e24ba9abd073d1e7bef2ed8801c87d44c9c9fb9993b' "$tmp/next.alloy" | sha256sum -c -
+          chmod 0644 "$tmp/next.alloy"
+          changed=1
+          mv -f "$tmp/next.alloy" "$config"
+          sh "$monitor"
+          test "$app_before" = "$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' loki-website)"
+          curl -fsS --max-time 10 http://127.0.0.1:8500/up >/dev/null
+          echo "New collector config active; app is healthy and was not restarted."
           REMOTE
