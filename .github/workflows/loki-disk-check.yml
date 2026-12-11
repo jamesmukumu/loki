@@ -1,0 +1,47 @@
+name: Loki VPS disk check
+
+on:
+  push:
+    branches: [ops/loki-disk-check-dec11]
+    paths: [.github/workflows/loki-disk-check.yml]
+
+permissions: {}
+
+jobs:
+  inspect:
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: vps-production
+    steps:
+      - name: Configure the existing deploy SSH identity
+        uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+      - name: Read storage usage without changing the VPS
+        env:
+          SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          SSH_USER: ${{ secrets.VPS_SSH_USER }}
+          SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+          SSH_PORT: ${{ secrets.VPS_SSH_PORT || 22 }}
+        run: |
+          set -eu
+          umask 077
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/loki_known_hosts
+          ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
+          set -eu
+          echo '=== Filesystem usage ==='
+          df -hP / /opt/loki
+          df -iP / /opt/loki
+          echo '=== Docker disk usage ==='
+          if docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null); then
+            df -hP "$docker_root"
+            docker system df
+          else
+            echo 'The deploy user could not query Docker.'
+          fi
+          echo '=== Loki directory sizes ==='
+          du -sh /opt/loki /opt/loki/shared /opt/loki/storage/logs 2>/dev/null || true
+          REMOTE
