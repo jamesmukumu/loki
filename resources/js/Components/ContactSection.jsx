@@ -2,17 +2,19 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { Toast } from 'primereact/toast';
 import { useEffect, useRef } from 'react';
 import { validateEnquiry, validateEnquiryField } from '@/Support/enquiryValidation';
+import SocialIcon from '@/Components/SocialIcon';
 
 const initialForm = { name: '', email: '', phone_number: '', service_needed: '', message: '' };
-const contactDetails = [
-    { label: 'WhatsApp', value: 'Add your WhatsApp number', href: 'https://wa.me/' },
-    { label: 'Email', value: 'hello@loki.technology', href: 'mailto:hello@loki.technology' },
-    { label: 'Office', value: 'Nairobi, Kenya' },
-];
 const inputClass = 'block w-full rounded-md border-slate-300 px-4 py-3 text-slate-900 shadow-sm focus:border-violet-600 focus:ring-violet-600';
 
 export default function ContactSection() {
-    const { enquiryServices = [] } = usePage().props;
+    const { enquiryServices = [], contactDetails: contact } = usePage().props;
+    const contactDetails = contact ? [
+        { label: 'Phone', value: contact.primary_phone_number, href: `tel:${contact.primary_phone_number.replace(/[^+0-9]/g, '')}` },
+        ...(contact.secondary_phone_number ? [{ label: 'Secondary phone', value: contact.secondary_phone_number, href: `tel:${contact.secondary_phone_number.replace(/[^+0-9]/g, '')}` }] : []),
+        { label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
+        { label: 'Office', value: contact.office_location },
+    ] : [];
     const { data, setData, post, errors, setError, clearErrors, processing, reset } = useForm(initialForm);
     const toast = useRef(null);
     const formElement = useRef(null);
@@ -105,6 +107,7 @@ export default function ContactSection() {
                     <p className="mb-4 text-sm font-bold uppercase tracking-[0.2em] brand-gradient">Let’s build</p>
                     <h2 className="max-w-lg text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Talk to Loki</h2>
                     <p className="mt-6 max-w-md text-lg leading-8 text-slate-600">Tell us what you need. We’ll reply with practical next steps for turning your idea into something useful.</p>
+                    {contact?.social_media_accounts?.length > 0 && <div className="mt-8 flex flex-wrap gap-3" aria-label="Social media links">{contact.social_media_accounts.map((social, index) => <a key={index} href={social.link} target="_blank" rel="noopener noreferrer" aria-label={social.name} title={social.name} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 text-slate-700 hover:border-violet-600 hover:text-violet-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600"><SocialIcon name={social.icon} /></a>)}</div>}
                     <div className="mt-10 space-y-5">
                         {contactDetails.map((detail) => (
                             <div key={detail.label} className="border-l-2 border-teal-400 pl-4">

@@ -171,6 +171,21 @@
 .workspace .profile-form p, .workspace .profile-form label { color: var(--ws-muted); }
 .workspace .profile-form .text-red-600 { color: #dc3657; }
 .mobile-only { display: none; }
+.contact-admin-form { padding: clamp(18px, 4vw, 32px); }
+.contact-admin-form .service-help { color: var(--ws-muted); font-size: 12px; line-height: 1.7; }
+.contact-admin-fields { display: grid; gap: 32px; min-width: 0; }
+.contact-social-section { display: grid; gap: 22px; }
+.contact-social-section h3 { color: var(--ws-ink); font-size: 18px; font-weight: 600; }
+.contact-social-card { display: grid; gap: 18px; border: 1px solid var(--ws-line); border-radius: 14px; padding: 20px; min-width: 0; }
+.contact-social-card legend { padding-inline: 8px; color: var(--ws-muted); font-size: 13px; }
+.contact-social-card select { width: 100%; min-width: 0; border: 1px solid var(--ws-line); border-radius: 8px; color: var(--ws-ink); background: var(--ws-surface); padding: 12px; }
+.contact-social-card .workspace-text-link { justify-self: start; }
+.contact-social-empty { color: var(--ws-muted); padding: 24px; border: 1px dashed var(--ws-line); border-radius: 12px; font-size: 14px; }
+.contact-setup-modal { display: grid; justify-items: start; gap: 20px; padding: clamp(24px, 5vw, 40px); color: #202139; background: #fff; }
+.dark .contact-setup-modal { color: #edf0fa; background: #202139; }
+.contact-setup-modal h2 { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.contact-setup-modal > p { line-height: 1.7; }
+.contact-setup-modal .workspace-button { width: 100%; justify-content: center; }
 @media (min-width: 1024px) {
     .admin-shell.is-collapsed .admin-sidebar { width: 84px; padding-inline: 12px; }
     .admin-shell.is-collapsed .admin-main { margin-left: 84px; }
