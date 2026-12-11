@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
     deploy:
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository }}
         runs-on: ubuntu-latest
         environment: vps-production
         env:
@@ -82,3 +82,24 @@ jobs:
                       -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
                       "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
                       "cd '${VPS_APP_DIR}' && VPS_APP_DIR='${VPS_APP_DIR}' APP_PORT='${APP_PORT}' sh scripts/deploy.sh"
+
+            - name: Configure and verify Laravel error monitoring
+              if: ${{ hashFiles('scripts/monitor-laravel.sh', 'scripts/laravel.alloy') != '' }}
+              env:
+                  GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
+                  GRAFANA_LOKI_URL: ${{ vars.GRAFANA_LOKI_URL }}
+                  GRAFANA_LOKI_INSTANCE_ID: ${{ vars.GRAFANA_LOKI_INSTANCE_ID }}
+                  SSH_USER: ${{ secrets.VPS_SSH_USER }}
+                  SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+                  SSH_PORT: ${{ secrets.VPS_SSH_PORT || 22 }}
+              run: |
+                  test -f scripts/monitor-laravel.sh && test -f scripts/laravel.alloy
+                  test -n "$GRAFANA_LOKI_TOKEN"
+                  [[ "$VPS_APP_DIR" =~ ^/[A-Za-z0-9_./-]+$ ]]
+                  [[ "$GRAFANA_LOKI_URL" =~ ^https://logs-prod-[0-9]+\.grafana\.net/loki/api/v1/push$ ]]
+                  [[ "$GRAFANA_LOKI_INSTANCE_ID" =~ ^[0-9]+$ ]]
+                  printf '%s' "$GRAFANA_LOKI_TOKEN" |
+                      ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+                          "set -eu; umask 077; dir='$VPS_APP_DIR/shared'; mkdir -p \"\$dir\"; tmp=\$(mktemp \"\$dir/.grafana-token.XXXXXX\"); trap 'rm -f \"\$tmp\"' 0; cat > \"\$tmp\"; test -s \"\$tmp\"; mv -f \"\$tmp\" \"\$dir/grafana-loki-token\""
+                  ssh -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+                      "cd '$VPS_APP_DIR' && VPS_APP_DIR='$VPS_APP_DIR' GRAFANA_LOKI_URL='$GRAFANA_LOKI_URL' GRAFANA_LOKI_INSTANCE_ID='$GRAFANA_LOKI_INSTANCE_ID' sh scripts/monitor-laravel.sh"
