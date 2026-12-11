@@ -1,4 +1,4 @@
-name: Loki VPS disk check
+name: Loki VPS build cache cleanup
 
 on:
   push:
@@ -7,9 +7,13 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: loki-production-deployment
+  cancel-in-progress: false
+
 jobs:
-  inspect:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11'
+  clean-build-cache:
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Clear unused Loki Docker build cache once'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: vps-production
@@ -18,7 +22,7 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      - name: Read storage usage without changing the VPS
+      - name: Clear unused build cache and verify free space
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ secrets.VPS_SSH_USER }}
@@ -32,16 +36,13 @@ jobs:
           ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
           set -eu
-          echo '=== Filesystem usage ==='
-          df -hP / /opt/loki
-          df -iP / /opt/loki
-          echo '=== Docker disk usage ==='
-          if docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null); then
-            df -hP "$docker_root"
-            docker system df
-          else
-            echo 'The deploy user could not query Docker.'
-          fi
-          echo '=== Loki directory sizes ==='
-          du -sh /opt/loki /opt/loki/shared /opt/loki/storage/logs 2>/dev/null || true
+          echo '=== Before cleanup ==='
+          df -hP /opt/loki
+          result=$(docker builder prune --all --force)
+          printf '%s\n' "$result" | tail -n 1
+          echo '=== After cleanup ==='
+          df -hP /opt/loki
+          docker system df
+          printf 'Loki health HTTP: '
+          curl -fsS --max-time 8 --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8500/up
           REMOTE
