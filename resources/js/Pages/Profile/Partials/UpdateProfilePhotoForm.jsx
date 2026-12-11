@@ -20,7 +20,8 @@ export default function UpdateProfilePhotoForm() {
         clearErrors('profile_photo');
         setData('profile_photo', null);
         if (!file) return;
-        if (!['image/jpeg', 'image/png'].includes(file.type) || !/\.(jpe?g|png)$/i.test(file.name)) {
+        // The browser may not know the MIME type; Laravel validates the file contents.
+        if (!/\.(jpe?g|png)$/i.test(file.name)) {
             setError('profile_photo', 'Choose a JPG or PNG image.');
             event.target.value = '';
             return;
