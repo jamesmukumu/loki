@@ -4,7 +4,7 @@ import ServicesSection from '@/Components/ServicesSection';
 import ValuesSection from '@/Components/ValuesSection';
 
 
-export default function Welcome() {
+export default function Welcome({ services = [] }) {
     return (
         <MarketingLayout>
             <Head title="Technology with intent" />
@@ -45,7 +45,7 @@ export default function Welcome() {
                 </div>
             </section>
 
-            <ServicesSection />
+            <ServicesSection services={services} />
             <ValuesSection />
             <section id="approach" className="approach-section bg-slate-950 px-6 py-20 text-white lg:px-8 lg:py-28"><div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:items-end"><p className="max-w-xl text-3xl font-medium leading-tight sm:text-5xl">Clear thinking. Careful craft. Technology that earns its place.</p><p className="max-w-md text-lg leading-8 text-slate-300">We keep the process collaborative and the work grounded in outcomes, so every feature has a reason to exist.</p></div></section>
             <section id="about" className="about-section px-6 py-20 lg:px-8 lg:py-28"><div className="mx-auto max-w-7xl"><p className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-5xl">Built in Nairobi. Open to the world.</p><p className="mt-8 max-w-2xl text-lg leading-8 text-slate-600">Loki is a software company for teams that want to make a meaningful digital leap without losing sight of the people they serve.</p></div></section>

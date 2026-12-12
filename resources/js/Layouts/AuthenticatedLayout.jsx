@@ -9,6 +9,7 @@ import '../../css/workspace.css';
 const navigation = [
     { label: 'Overview', name: 'dashboard', icon: 'pi-th-large' },
     { label: 'Enquiries', name: 'consultations.index', icon: 'pi-comments' },
+    { label: 'Services', name: 'services.index', icon: 'pi-briefcase' },
     { label: 'Contacts', name: 'contacts.index', icon: 'pi-address-book' },
     { label: 'Profile', name: 'profile.edit', icon: 'pi-user' },
 ];
@@ -79,7 +80,7 @@ export default function AuthenticatedLayout({ children, title = 'Overview', subt
             <div className="sidebar-brand"><Link href={route('dashboard')} aria-label="Loki workspace"><img src={iconOnly ? '/images/loki-figtree.svg' : '/images/loki-logo-.png'} alt="Loki Technologies" /></Link><button className="workspace-icon-button mobile-only" aria-label="Close navigation" onClick={() => setOpen(false)}><i className="pi pi-times" aria-hidden="true" /></button></div>
             <span className="workspace-eyebrow sidebar-label">YOUR WORKSPACE</span>
             <nav aria-label="Admin navigation">{navigation.map(item => {
-                const active = item.name === 'consultations.index' ? route().current('consultations.*') : route().current(item.name);
+                const active = item.name === 'consultations.index' ? route().current('consultations.*') : item.name === 'services.index' ? route().current('services.*') : route().current(item.name);
                 return <Link key={item.name} href={route(item.name)} className={'sidebar-link' + (active ? ' is-active' : '') + (iconOnly ? ' sidebar-tooltip-target' : '')} aria-label={item.label} data-pr-tooltip={iconOnly ? item.label : undefined} aria-current={active ? 'page' : undefined}><i className={'pi ' + item.icon} aria-hidden="true" /><span className="sidebar-nav-label">{item.label}</span>{active && <i className="pi pi-angle-right sidebar-arrow" aria-hidden="true" />}</Link>;
             })}</nav>
             <div className="sidebar-bottom"><div className="sidebar-note"><span className="workspace-eyebrow">A LITTLE MOMENTUM</span><p>Great work starts with<br />a conversation.</p><Link href={route('consultations.index')}>View enquiries <i className="pi pi-arrow-up-right" aria-hidden="true" /></Link></div><Link href="/" className={"sidebar-link" + (iconOnly ? " sidebar-tooltip-target" : "")} aria-label="Visit website" data-pr-tooltip={iconOnly ? "Visit website" : undefined}><i className="pi pi-external-link" aria-hidden="true" /><span className="sidebar-nav-label">Visit website</span></Link><div className="sidebar-signature">Loki Technologies <span>© {new Date().getFullYear()}</span></div></div>
