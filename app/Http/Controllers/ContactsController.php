@@ -6,6 +6,7 @@ use App\Http\Requests\SaveContactRequest;
 use App\Models\contacts;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +33,8 @@ class ContactsController extends Controller
                 'contact' => 'Contact details already exist. Reload this page to edit them.',
             ]);
         }
+
+        Log::info('contact.created contact_id='.$contact->getKey());
 
         return to_route('contacts.index')->with('success', 'Contact details created successfully.');
     }
