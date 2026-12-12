@@ -167,8 +167,8 @@ test('contact history previews or emits only recoverable database timestamps', f
     Log::shouldNotHaveReceived('info');
 
     $this->artisan('contacts:log-history --emit')->expectsOutput($created)->expectsOutput($updated)->assertSuccessful();
-    Log::shouldHaveReceived('info')->once()->with($created);
-    Log::shouldHaveReceived('info')->once()->with($updated);
+    Log::shouldHaveReceived('info', [$created])->once();
+    Log::shouldHaveReceived('info', [$updated])->once();
 });
 
 test('contact history does not infer a past edit when timestamps match', function () {
