@@ -51,6 +51,8 @@ test('duplicate creation does not overwrite existing company details', function 
 });
 
 test('updates retain the same singleton row and allow removing social accounts', function () {
+    Log::spy();
+
     $contact = contacts::factory()->create(['social_media_accounts' => [['name' => 'X', 'link' => 'https://x.com/company', 'icon' => 'x']]]);
     $payload = $contact->only(contacts::PUBLIC_FIELDS);
     $payload['email'] = 'updated@example.com';
@@ -62,6 +64,7 @@ test('updates retain the same singleton row and allow removing social accounts',
     $this->assertDatabaseCount('contacts', 1);
     $this->assertDatabaseHas('contacts', ['id' => $contact->id, 'email' => 'updated@example.com']);
     expect($contact->fresh()->social_media_accounts)->toBe([]);
+    Log::shouldHaveReceived('info')->once()->with('contact.updated contact_id='.$contact->getKey());
 });
 
 test('updating missing contacts does not silently create them', function () {
@@ -137,4 +140,48 @@ test('deleting the creator preserves company contacts and no contact deletion en
     expect($contact->fresh()->user_id)->toBeNull();
     $this->actingAs(User::factory()->create())->delete('/dashboard/contacts')->assertMethodNotAllowed();
     $this->assertModelExists($contact);
+});
+
+test('saving unchanged contact details does not log an edit', function () {
+    Log::spy();
+
+    $contact = contacts::factory()->create(['social_media_accounts' => []]);
+
+    $this->actingAs(User::factory()->create())->patch(route('contacts.update'), $contact->only(contacts::PUBLIC_FIELDS))
+        ->assertRedirect(route('contacts.index'));
+
+    Log::shouldNotHaveReceived('info');
+});
+
+test('contact history previews or emits only recoverable database timestamps', function () {
+    Log::spy();
+
+    $contact = contacts::factory()->create([
+        'created_at' => '2026-12-11 19:00:00',
+        'updated_at' => '2026-12-11 20:00:00',
+    ]);
+    $created = 'contact.history_created contact_id='.$contact->id.' saved_at=2026-12-11T19:00:00Z';
+    $updated = 'contact.history_last_saved contact_id='.$contact->id.' saved_at=2026-12-11T20:00:00Z';
+
+    $this->artisan('contacts:log-history')->expectsOutput($created)->expectsOutput($updated)->assertSuccessful();
+    Log::shouldNotHaveReceived('info');
+
+    $this->artisan('contacts:log-history --emit')->expectsOutput($created)->expectsOutput($updated)->assertSuccessful();
+    Log::shouldHaveReceived('info', [$created])->once();
+    Log::shouldHaveReceived('info', [$updated])->once();
+});
+
+test('contact history does not infer a past edit when timestamps match', function () {
+    Log::spy();
+
+    $contact = contacts::factory()->create([
+        'created_at' => '2026-12-11 19:00:00',
+        'updated_at' => '2026-12-11 19:00:00',
+    ]);
+
+    $this->artisan('contacts:log-history --emit')
+        ->expectsOutput('contact.history_created contact_id='.$contact->id.' saved_at=2026-12-11T19:00:00Z')
+        ->assertSuccessful();
+
+    Log::shouldHaveReceived('info')->once();
 });

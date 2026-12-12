@@ -41,7 +41,12 @@ class ContactsController extends Controller
 
     public function update(SaveContactRequest $request): RedirectResponse
     {
-        contacts::query()->where('singleton_key', 1)->firstOrFail()->update($request->validated());
+        $contact = contacts::query()->where('singleton_key', 1)->firstOrFail();
+        $contact->fill($request->validated());
+
+        if ($contact->isDirty() && $contact->saveOrFail()) {
+            Log::info('contact.updated contact_id='.$contact->getKey());
+        }
 
         return to_route('contacts.index')->with('success', 'Contact details updated successfully.');
     }
