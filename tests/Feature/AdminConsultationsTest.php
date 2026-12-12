@@ -2,6 +2,7 @@
 
 use App\EnquiryService;
 use App\Models\enquiries;
+use App\Models\services;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -17,12 +18,14 @@ test('guests must log in before accessing the admin pages or changing status', f
 test('ordinary unverified users can see accurate dashboard totals and recent consultations', function () {
     $this->travelTo(now()->setDate(2026, 12, 8)->startOfDay());
     $user = User::factory()->unverified()->create();
+    services::factory()->for($user)->create();
+    services::factory()->for($user)->create(['is_published' => true]);
     enquiries::factory()->create(['created_at' => now()->subMonth(), 'is_resolved' => true]);
     enquiries::factory()->count(2)->create(['created_at' => now()->subDay()]);
     $recent = enquiries::factory()->create(['created_at' => now()]);
     $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
         ->component('Dashboard')->where('stats.total', 4)->where('stats.pending', 3)
-        ->where('stats.resolved', 1)->where('stats.thisMonth', 3)
+        ->where('stats.resolved', 1)->where('stats.thisMonth', 3)->where('stats.services', 2)
         ->has('recentConsultations', 4)->where('recentConsultations.0.id', $recent->id));
 });
 
