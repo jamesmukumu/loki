@@ -4,6 +4,7 @@ use App\Models\contacts;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests cannot manage company contacts', function (string $method) {
@@ -18,6 +19,8 @@ test('admins see setup state until contact details are created', function () {
 });
 
 test('admins create a singleton with ordered social accounts and server controlled ownership', function () {
+    Log::spy();
+
     $user = User::factory()->create();
     $payload = contacts::factory()->make()->only(contacts::PUBLIC_FIELDS);
     $payload['social_media_accounts'] = [
@@ -30,7 +33,9 @@ test('admins create a singleton with ordered social accounts and server controll
 
     $this->assertDatabaseCount('contacts', 1);
     $this->assertDatabaseHas('contacts', ['singleton_key' => 1, 'user_id' => $user->id]);
-    expect(contacts::sole()->social_media_accounts)->toBe($payload['social_media_accounts']);
+    $contact = contacts::sole();
+    expect($contact->social_media_accounts)->toBe($payload['social_media_accounts']);
+    Log::shouldHaveReceived('info')->once()->with('contact.created contact_id='.$contact->getKey());
     $this->get(route('contacts.index'))->assertInertia(fn (Assert $page) => $page->where('contactSetupRequired', false));
 });
 
