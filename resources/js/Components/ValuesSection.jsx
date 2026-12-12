@@ -9,7 +9,6 @@ const values = [
 
 export default function ValuesSection() {
     const [active, setActive] = useState(0);
-    const [paused, setPaused] = useState(false);
     const [reducedMotion, setReducedMotion] = useState(false);
 
     useEffect(() => {
@@ -21,12 +20,12 @@ export default function ValuesSection() {
     }, []);
 
     useEffect(() => {
-        if (paused || reducedMotion) return;
+        if (reducedMotion) return;
         const timer = window.setInterval(() => {
             if (!document.hidden) setActive((current) => (current + 1) % values.length);
         }, 4000);
         return () => window.clearInterval(timer);
-    }, [paused, reducedMotion]);
+    }, [reducedMotion]);
 
     return (
         <section id="values" className="values-section">
@@ -37,7 +36,6 @@ export default function ValuesSection() {
                     <h2>The value engine</h2>
                     <p>Great technology starts with strong values. These are the principles that guide how we think, build, and work with you.</p>
                     <div className="value-description" id="value-description"><h3>{values[active].title}</h3><p>{values[active].description}</p></div>
-                    <button type="button" className="values-pause" onClick={() => setPaused((current) => !current)} aria-pressed={paused}>{paused ? 'Resume animation' : 'Pause animation'}</button>
                 </div>
                 <div className="values-engine" aria-label="Our values">
                     <svg className="engine-art" viewBox="0 0 460 460" aria-hidden="true">
