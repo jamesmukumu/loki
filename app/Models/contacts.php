@@ -17,6 +17,11 @@ class contacts extends Model
 
     protected $fillable = self::PUBLIC_FIELDS;
 
+    protected static function newFactory(): ContactsFactory
+    {
+        return ContactsFactory::new();
+    }
+
     protected function casts(): array
     {
         return ['social_media_accounts' => 'array'];

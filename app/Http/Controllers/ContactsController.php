@@ -6,6 +6,7 @@ use App\Http\Requests\SaveContactRequest;
 use App\Models\contacts;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,12 +34,19 @@ class ContactsController extends Controller
             ]);
         }
 
+        Log::info('contact.created contact_id='.$contact->getKey());
+
         return to_route('contacts.index')->with('success', 'Contact details created successfully.');
     }
 
     public function update(SaveContactRequest $request): RedirectResponse
     {
-        contacts::query()->where('singleton_key', 1)->firstOrFail()->update($request->validated());
+        $contact = contacts::query()->where('singleton_key', 1)->firstOrFail();
+        $contact->fill($request->validated());
+
+        if ($contact->isDirty() && $contact->saveOrFail()) {
+            Log::info('contact.updated contact_id='.$contact->getKey());
+        }
 
         return to_route('contacts.index')->with('success', 'Contact details updated successfully.');
     }

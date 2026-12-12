@@ -8,14 +8,18 @@ loki.process "laravel" {
   forward_to = [loki.write.cloud.receiver]
 
   stage.match {
-    selector = "{service_name=\"loki-website\"} !~ \"^\\\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\\\] [A-Za-z0-9_-]+\\\\.(?P<level>ERROR|CRITICAL|ALERT|EMERGENCY):\""
+    selector = "{service_name=\"loki-website\"} !~ \"^\\\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\\\] [A-Za-z0-9_-]+\\\\.(?:(?:ERROR|CRITICAL|ALERT|EMERGENCY):|INFO: contact[.](?:(?:created|updated) contact_id=[1-9][0-9]{0,18}|(?:history_created|history_last_saved) contact_id=[1-9][0-9]{0,18} saved_at=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z)(?: +(?:\\\\[\\\\]|\\\\{\\\\})){0,2} *$)\""
     action = "drop"
   }
   stage.regex {
-    expression = "^\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\] [A-Za-z0-9_-]+\\.(?P<level>ERROR|CRITICAL|ALERT|EMERGENCY):"
+    expression = "^\\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\] [A-Za-z0-9_-]+\\.(?P<level>ERROR|CRITICAL|ALERT|EMERGENCY|INFO):"
   }
   stage.labels {
     values = {level = "level"}
+  }
+  // Keep only allowlisted event names, numeric IDs, and recovered UTC timestamps.
+  stage.regex {
+    expression = `^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\] [A-Za-z0-9_-]+\.INFO: (?P<contact_event>contact[.](?:created|updated|history_created|history_last_saved)) contact_id=(?P<contact_id>[1-9][0-9]{0,18})(?: saved_at=(?P<saved_at>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z))?(?: +(?:\[\]|\{\})){0,2} *$`
   }
   // Extract bounded diagnostics only. Never forward arbitrary exception text,
   // SQL bindings, log context, request values, or stack frames.
@@ -31,10 +35,17 @@ loki.process "laravel" {
   }
   stage.template {
     source = "safe_line"
-    template = `{{ if .missing_profile_photo }}Illuminate\Database\QueryException: SQLSTATE[42703]: Undefined column: {{ .missing_profile_photo }}{{ else if .sqlstate }}Illuminate\Database\QueryException: SQLSTATE[{{ .sqlstate }}]{{ if eq .sqlstate "42703" }}: Undefined column{{ else if eq .sqlstate "23505" }}: Unique constraint violation{{ else if eq .sqlstate "23503" }}: Foreign key constraint violation{{ else if eq .sqlstate "23502" }}: Not-null constraint violation{{ else if eq .sqlstate "42P01" }}: Undefined table{{ else if eq .sqlstate "08006" }}: Database connection failure{{ else if eq .sqlstate "40P01" }}: Deadlock detected{{ end }}{{ else if .exception }}{{ .exception }}: Exception message retained on VPS{{ else if regexMatch "^\\[[0-9-]+ [0-9:]+\\] [A-Za-z0-9_-]+\\.(ERROR|CRITICAL|ALERT|EMERGENCY): Grafana monitoring setup smoke test( \\{\\}| \\[\\])?$" .Entry }}Grafana monitoring setup smoke test{{ else }}Laravel application error (details retained on VPS){{ end }}`
+    template = `{{ if .contact_id }}{{ .contact_event }} contact_id={{ .contact_id }}{{ if .saved_at }} saved_at={{ .saved_at }}{{ end }}{{ else if .missing_profile_photo }}Illuminate\Database\QueryException: SQLSTATE[42703]: Undefined column: {{ .missing_profile_photo }}{{ else if .sqlstate }}Illuminate\Database\QueryException: SQLSTATE[{{ .sqlstate }}]{{ if eq .sqlstate "42703" }}: Undefined column{{ else if eq .sqlstate "23505" }}: Unique constraint violation{{ else if eq .sqlstate "23503" }}: Foreign key constraint violation{{ else if eq .sqlstate "23502" }}: Not-null constraint violation{{ else if eq .sqlstate "42P01" }}: Undefined table{{ else if eq .sqlstate "08006" }}: Database connection failure{{ else if eq .sqlstate "40P01" }}: Deadlock detected{{ end }}{{ else if .exception }}{{ .exception }}: Exception message retained on VPS{{ else if regexMatch "^\\[[0-9-]+ [0-9:]+\\] [A-Za-z0-9_-]+\\.(ERROR|CRITICAL|ALERT|EMERGENCY): Grafana monitoring setup smoke test( \\{\\}| \\[\\])?$" .Entry }}Grafana monitoring setup smoke test{{ else }}Laravel application error (details retained on VPS){{ end }}`
   }
   stage.output {
     source = "safe_line"
+  }
+  // Keep contact INFO out of the existing error dashboard stream.
+  stage.match {
+    selector = "{service_name=\"loki-website\", level=\"INFO\"}"
+    stage.static_labels {
+      values = {service_name = "loki-contact-activity"}
+    }
   }
   stage.label_drop {
     values = ["filename"]
