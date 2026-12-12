@@ -9,10 +9,6 @@ export default function Welcome({ services = [] }) {
         <MarketingLayout>
             <Head title="Technology with intent" />
             <section className="loki-hero">
-                <div className="loki-hero-art">
-                    <img className="loki-hero-image hero-light" src="/images/loki-team-hero.png" alt="Two software professionals collaborating on a digital product at a laptop" width="1536" height="1024" fetchPriority="high" />
-                    <img className="loki-hero-image hero-dark" src="/images/loki-team-hero-dark.png" alt="" aria-hidden="true" width="1536" height="1024" />
-                </div>
                 <div className="loki-hero-inner">
                     <div className="loki-hero-copy">
                         <p className="loki-hero-eyebrow brand-gradient">Loki Technologies</p>
@@ -22,6 +18,9 @@ export default function Welcome({ services = [] }) {
                             <a href="#contact" className="site-cta">Start a conversation <i className="pi pi-arrow-up-right" aria-hidden="true" /></a>
                             <a href="#services" className="site-cta">See what we do</a>
                         </div>
+                    </div>
+                    <div className="loki-hero-art">
+                        <img className="loki-hero-image" src="/images/loki-observability-hero-clean.png" alt="Engineer monitoring Grafana dashboards with service health, performance metrics, and application logs" width="1536" height="1024" fetchPriority="high" />
                     </div>
                 </div>
             </section>
