@@ -5,9 +5,11 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\ContactsController;
 use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ServicesController;
+use App\Models\partners;
 use App\Models\services;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +23,14 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
         'enquiryServices' => EnquiryService::options(),
+        'partners' => partners::query()->where('published', true)->orderBy('id')
+            ->get(['id', 'name', 'image_path', 'website_link'])
+            ->map(fn (partners $partner): array => [
+                'id' => $partner->id,
+                'name' => $partner->name,
+                'image_url' => Storage::disk('public')->url($partner->image_path),
+                'website_link' => $partner->website_link,
+            ]),
         'services' => services::query()->where('is_published', true)
             ->select(['id', 'name', 'description', 'image_path'])->orderBy('id')->get()
             ->map(fn (services $service): array => [
@@ -34,7 +44,14 @@ Route::get('/', function () {
 
 Route::post('/enquiries', [EnquiryController::class, 'store'])->name('enquiries.store');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'can:access-admin'])->group(function () {
+    Route::get('/dashboard/partners', [PartnersController::class, 'index'])->name('partners.index');
+    Route::get('/dashboard/partners/create', [PartnersController::class, 'create'])->name('partners.create');
+    Route::post('/dashboard/partners', [PartnersController::class, 'store'])->name('partners.store');
+    Route::get('/dashboard/partners/{partner}/edit', [PartnersController::class, 'edit'])->name('partners.edit');
+    Route::patch('/dashboard/partners/{partner}', [PartnersController::class, 'update'])->name('partners.update');
+    Route::patch('/dashboard/partners/{partner}/publication', [PartnersController::class, 'publication'])->name('partners.publication');
+    Route::delete('/dashboard/partners/{partner}', [PartnersController::class, 'destroy'])->name('partners.destroy');
     Route::get('/dashboard/contacts', [ContactsController::class, 'index'])->name('contacts.index');
     Route::post('/dashboard/contacts', [ContactsController::class, 'store'])->name('contacts.store');
     Route::patch('/dashboard/contacts', [ContactsController::class, 'update'])->name('contacts.update');

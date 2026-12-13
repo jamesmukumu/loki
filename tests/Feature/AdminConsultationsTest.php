@@ -15,9 +15,9 @@ test('guests must log in before accessing the admin pages or changing status', f
     $this->assertDatabaseHas('enquiries', ['id' => $enquiry->id, 'is_resolved' => false]);
 });
 
-test('ordinary unverified users can see accurate dashboard totals and recent consultations', function () {
+test('unverified admins can see accurate dashboard totals and recent consultations', function () {
     $this->travelTo(now()->setDate(2026, 12, 8)->startOfDay());
-    $user = User::factory()->unverified()->create();
+    $user = User::factory()->admin()->unverified()->create();
     services::factory()->for($user)->create();
     services::factory()->for($user)->create(['is_published' => true]);
     enquiries::factory()->create(['created_at' => now()->subMonth(), 'is_resolved' => true]);
@@ -30,7 +30,7 @@ test('ordinary unverified users can see accurate dashboard totals and recent con
 });
 
 test('consultations are paginated newest first', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     enquiries::factory()->count(11)->create(['created_at' => now()->subDay()]);
     $newest = enquiries::factory()->create(['created_at' => now()]);
     $this->actingAs($user)->get('/dashboard/consultations')->assertInertia(fn (Assert $page) => $page
@@ -40,7 +40,7 @@ test('consultations are paginated newest first', function () {
 });
 
 test('consultations support combined search status and service filters', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $match = enquiries::factory()->create(['name' => 'Acme Team', 'service_needed' => EnquiryService::WebDevelopment]);
     enquiries::factory()->create(['name' => 'Acme Resolved', 'service_needed' => EnquiryService::WebDevelopment, 'is_resolved' => true]);
     enquiries::factory()->create(['name' => 'Acme Mobile', 'service_needed' => EnquiryService::MobileDevelopment]);
@@ -50,7 +50,7 @@ test('consultations support combined search status and service filters', functio
 });
 
 test('consultations can be searched by email and full reference without losing precision', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $enquiry = enquiries::factory()->create(['email' => 'specific@example.com']);
     foreach (['specific@example.com', $enquiry->ref] as $search) {
         $this->actingAs($user)->get('/dashboard/consultations?'.http_build_query(['search' => $search]))
@@ -59,7 +59,7 @@ test('consultations can be searched by email and full reference without losing p
 });
 
 test('unknown filters are rejected and searches cannot inject SQL', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     enquiries::factory()->create();
     $this->actingAs($user)->get('/dashboard/consultations?status=invalid&service=invalid')->assertSessionHasErrors(['status', 'service']);
     $this->get('/dashboard/consultations?'.http_build_query(['search' => str_repeat('a', 256)]))->assertSessionHasErrors('search');
@@ -68,7 +68,7 @@ test('unknown filters are rejected and searches cannot inject SQL', function () 
 });
 
 test('consultation details include the complete message and contact information', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $enquiry = enquiries::factory()->create(['message' => "<script>alert('hello')</script>\n".str_repeat('Project details ', 500)]);
     $this->actingAs($user)->get('/dashboard/consultations/'.$enquiry->id)->assertInertia(fn (Assert $page) => $page
         ->component('Consultations/Show')->where('consultation.message', $enquiry->message)
@@ -77,7 +77,7 @@ test('consultation details include the complete message and contact information'
 });
 
 test('consultations can be resolved and reopened with updated dashboard counts', function () {
-    $user = User::factory()->unverified()->create();
+    $user = User::factory()->admin()->unverified()->create();
     $enquiry = enquiries::factory()->create();
     $url = '/dashboard/consultations/'.$enquiry->id;
     $this->actingAs($user)->from($url)->patch($url.'/status', ['is_resolved' => true])
@@ -89,7 +89,7 @@ test('consultations can be resolved and reopened with updated dashboard counts',
 });
 
 test('invalid or missing consultation statuses do not change the record', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $enquiry = enquiries::factory()->create();
     $url = '/dashboard/consultations/'.$enquiry->id.'/status';
     $this->actingAs($user)->patch($url, [])->assertSessionHasErrors('is_resolved');

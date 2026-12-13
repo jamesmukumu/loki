@@ -60,7 +60,7 @@ test('invalid enquiries are rejected without saving or queueing', function (stri
 
 test('ownership and internal fields are set by the server', function () {
     Queue::fake([SendEnquiryConfirmation::class]);
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $this->actingAs($user)->post(route('enquiries.store'), enquiryPayload([
         'user_id' => 999, 'ref' => '123', 'is_resolved' => true, 'name' => '  Jane Example  ',
     ]))->assertRedirect('/#contact');

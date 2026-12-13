@@ -12,7 +12,7 @@ test('guests cannot manage company contacts', function (string $method) {
 })->with(['get', 'post', 'patch']);
 
 test('admins see setup state until contact details are created', function () {
-    $this->actingAs(User::factory()->create())->get(route('contacts.index'))
+    $this->actingAs(User::factory()->admin()->create())->get(route('contacts.index'))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Contacts/Edit')
         ->where('contact', null)->where('contactSetupRequired', true)
         ->has('socialIcons', 10));
@@ -21,7 +21,7 @@ test('admins see setup state until contact details are created', function () {
 test('admins create a singleton with ordered social accounts and server controlled ownership', function () {
     Log::spy();
 
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $payload = contacts::factory()->make()->only(contacts::PUBLIC_FIELDS);
     $payload['social_media_accounts'] = [
         ['name' => 'Instagram', 'link' => 'https://instagram.com/company', 'icon' => 'instagram'],
@@ -43,7 +43,7 @@ test('duplicate creation does not overwrite existing company details', function 
     $contact = contacts::factory()->create();
     $payload = contacts::factory()->make(['email' => 'replacement@example.com'])->only(contacts::PUBLIC_FIELDS);
 
-    $this->actingAs(User::factory()->create())->post(route('contacts.store'), $payload)
+    $this->actingAs(User::factory()->admin()->create())->post(route('contacts.store'), $payload)
         ->assertSessionHasErrors('contact');
 
     $this->assertDatabaseCount('contacts', 1);
@@ -58,7 +58,7 @@ test('updates retain the same singleton row and allow removing social accounts',
     $payload['email'] = 'updated@example.com';
     $payload['social_media_accounts'] = [];
 
-    $this->actingAs(User::factory()->create())->patch(route('contacts.update'), $payload)
+    $this->actingAs(User::factory()->admin()->create())->patch(route('contacts.update'), $payload)
         ->assertRedirect(route('contacts.index'))->assertSessionHas('success');
 
     $this->assertDatabaseCount('contacts', 1);
@@ -70,7 +70,7 @@ test('updates retain the same singleton row and allow removing social accounts',
 test('updating missing contacts does not silently create them', function () {
     $payload = contacts::factory()->make()->only(contacts::PUBLIC_FIELDS);
 
-    $this->actingAs(User::factory()->create())->patch(route('contacts.update'), $payload)->assertNotFound();
+    $this->actingAs(User::factory()->admin()->create())->patch(route('contacts.update'), $payload)->assertNotFound();
 
     $this->assertDatabaseCount('contacts', 0);
 });
@@ -78,7 +78,7 @@ test('updating missing contacts does not silently create them', function () {
 test('contact validation rejects invalid input without creating records', function (array $changes, string $field) {
     $payload = array_replace(contacts::factory()->make()->only(contacts::PUBLIC_FIELDS), $changes);
 
-    $this->actingAs(User::factory()->create())->post(route('contacts.store'), $payload)->assertSessionHasErrors($field);
+    $this->actingAs(User::factory()->admin()->create())->post(route('contacts.store'), $payload)->assertSessionHasErrors($field);
 
     $this->assertDatabaseCount('contacts', 0);
 })->with([
@@ -97,7 +97,7 @@ test('contact validation rejects invalid input without creating records', functi
 test('invalid updates preserve saved contact information', function () {
     $contact = contacts::factory()->create();
 
-    $this->actingAs(User::factory()->create())->patch(route('contacts.update'), [
+    $this->actingAs(User::factory()->admin()->create())->patch(route('contacts.update'), [
         ...$contact->only(contacts::PUBLIC_FIELDS), 'email' => 'invalid',
     ])->assertSessionHasErrors('email');
 
@@ -132,13 +132,13 @@ test('the public site remains available before contact setup', function () {
 });
 
 test('deleting the creator preserves company contacts and no contact deletion endpoint exists', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $contact = contacts::factory()->create(['user_id' => $user->id]);
     $user->delete();
 
     $this->assertModelExists($contact);
     expect($contact->fresh()->user_id)->toBeNull();
-    $this->actingAs(User::factory()->create())->delete('/dashboard/contacts')->assertMethodNotAllowed();
+    $this->actingAs(User::factory()->admin()->create())->delete('/dashboard/contacts')->assertMethodNotAllowed();
     $this->assertModelExists($contact);
 });
 
@@ -147,7 +147,7 @@ test('saving unchanged contact details does not log an edit', function () {
 
     $contact = contacts::factory()->create(['social_media_accounts' => []]);
 
-    $this->actingAs(User::factory()->create())->patch(route('contacts.update'), $contact->only(contacts::PUBLIC_FIELDS))
+    $this->actingAs(User::factory()->admin()->create())->patch(route('contacts.update'), $contact->only(contacts::PUBLIC_FIELDS))
         ->assertRedirect(route('contacts.index'));
 
     Log::shouldNotHaveReceived('info');

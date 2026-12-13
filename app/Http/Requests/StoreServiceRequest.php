@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\AuditLogger;
+use App\AuditSanitizer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -16,7 +18,7 @@ class StoreServiceRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return $this->user()?->can('access-admin') ?? false;
     }
 
     protected function prepareForValidation(): void
@@ -25,12 +27,8 @@ class StoreServiceRequest extends FormRequest
 
         Log::info($this->routeIs('services.update') ? 'Service update payload received.' : 'Service creation payload received.', [
             'user_id' => $this->user()?->id,
-            'payload' => $this->only(['name', 'description', 'is_published']),
-            'image' => $image instanceof UploadedFile ? [
-                'name' => $image->getClientOriginalName(),
-                'mime_type' => $image->getClientMimeType(),
-                'size' => $image->getSize(),
-            ] : null,
+            'payload' => AuditSanitizer::payload($this->only(['name', 'description', 'is_published']), $this->route()?->getName()),
+            'image' => $image instanceof UploadedFile ? AuditLogger::uploadContext($image) : null,
         ]);
 
         $name = $this->input('name');
@@ -57,7 +55,7 @@ class StoreServiceRequest extends FormRequest
     {
         Log::warning($this->routeIs('services.update') ? 'Service update validation failed.' : 'Service creation validation failed.', [
             'user_id' => $this->user()?->id,
-            'errors' => $validator->errors()->toArray(),
+            'errors' => array_fill_keys($validator->errors()->keys(), 'rejected'),
         ]);
 
         parent::failedValidation($validator);

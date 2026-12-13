@@ -84,3 +84,10 @@ jobs:
                       -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
                       "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
                       "cd '${VPS_APP_DIR}' && VPS_APP_DIR='${VPS_APP_DIR}' APP_PORT='${APP_PORT}' sh scripts/deploy.sh"
+
+            - name: Refresh and verify Grafana collector
+              run: |
+                  ssh -o StrictHostKeyChecking=yes \
+                      -p "${{ secrets.VPS_SSH_PORT || 22 }}" \
+                      "${{ secrets.VPS_SSH_USER }}@${{ secrets.VPS_SSH_HOST }}" \
+                      "cd '${VPS_APP_DIR}' && VPS_APP_DIR='${VPS_APP_DIR}' sh scripts/monitor-laravel.sh"

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\AuditLogger;
 use App\Mail\Enquirymail;
 use App\Models\enquiries;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Mail;
 
 class SendEnquiryConfirmation implements ShouldQueue
 {
+    use AuditsExecution;
     use Queueable;
 
     /**
@@ -23,6 +25,7 @@ class SendEnquiryConfirmation implements ShouldQueue
 
     public function __construct(public enquiries $enquiry)
     {
+        $this->auditRequestId = AuditLogger::requestId();
         $this->onQueue('default');
     }
 
@@ -31,8 +34,10 @@ class SendEnquiryConfirmation implements ShouldQueue
      */
     public function handle(): void
     {
-        Mail::to($this->enquiry->email)
-            ->cc('jamesmukumu03@gmail.com')
-            ->send(new Enquirymail($this->enquiry));
+        $this->auditedExecution(function (): void {
+            Mail::to($this->enquiry->email)
+                ->cc('jamesmukumu03@gmail.com')
+                ->send(new Enquirymail($this->enquiry));
+        });
     }
 }

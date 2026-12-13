@@ -29,7 +29,7 @@ class ServicesFactory extends Factory
             'image_path' => 'services/'.fake()->uuid().'.jpg',
             'description' => fake()->paragraph(),
             'is_published' => false,
-            'user_id' => User::factory(),
+            'user_id' => User::factory()->admin(),
         ];
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('services list is paginated and searchable by name description and publication status', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     services::factory()->for($user)->count(11)->create();
     $published = services::factory()->for($user)->create(['name' => 'Mobile Design', 'description' => 'Unique smartphone apps.', 'is_published' => true]);
 
@@ -35,7 +35,7 @@ test('edit form receives the current service and image', function () {
 });
 
 test('service listings load creator names in one query without exposing private user fields', function () {
-    $viewer = User::factory()->create();
+    $viewer = User::factory()->admin()->create();
     $first = services::factory()->create();
     $second = services::factory()->create();
     $firstCreator = $first->user->name;
@@ -59,7 +59,7 @@ test('editing without a replacement preserves the image publication flag and own
     Storage::fake('public');
     Log::spy();
     $service = services::factory()->create(['is_published' => true]);
-    $editor = User::factory()->create();
+    $editor = User::factory()->admin()->create();
     Storage::disk('public')->put($service->image_path, 'original image');
 
     $this->actingAs($editor)->patch(route('services.update', $service), [
@@ -176,7 +176,7 @@ test('guests cannot list edit update or delete services', function () {
 });
 
 test('missing services return 404 for edit update and deletion', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->get(route('services.edit', 999))->assertNotFound();
     $this->patchJson(route('services.update', 999), [])->assertNotFound();

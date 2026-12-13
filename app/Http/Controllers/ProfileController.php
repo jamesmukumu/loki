@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AuditLogger;
 use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -37,6 +39,7 @@ class ProfileController extends Controller
         }
 
         $request->user()->save();
+        AuditLogger::saved('profile.updated', $request->user());
 
         return Redirect::route('profile.edit');
     }
@@ -55,9 +58,16 @@ class ProfileController extends Controller
         Auth::logout();
 
         $user->delete();
+        AuditLogger::event('profile.deleted', ['actor_id' => $user->id, 'resource_id' => $user->id, 'resource_type' => 'users', 'outcome' => 'deleted']);
 
         if ($user->profile_photo) {
-            Storage::disk('local')->delete($user->profile_photo);
+            try {
+                if (! Storage::disk('local')->delete($user->profile_photo)) {
+                    throw new \RuntimeException('Profile photo cleanup failed.');
+                }
+            } catch (Throwable $exception) {
+                AuditLogger::event('upload.cleanup_failed', ['resource_type' => 'users', 'resource_id' => $user->id, ...AuditLogger::exceptionContext($exception)], 'error');
+            }
         }
 
         $request->session()->invalidate();

@@ -67,6 +67,22 @@ jobs:
             - name: Run application tests
               run: php artisan test --compact
 
+            - name: Verify Grafana collector filtering
+              env:
+                  GRAFANA_LOKI_URL: https://logs-example.grafana.net/loki/api/v1/push
+                  GRAFANA_LOKI_INSTANCE_ID: '123'
+              shell: bash
+              run: |
+                  image=grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+                  docker pull "$image"
+                  container=$(docker create "$image")
+                  trap 'docker rm "$container" >/dev/null' EXIT
+                  docker cp "$container:/bin/alloy" "$RUNNER_TEMP/alloy"
+                  chmod +x "$RUNNER_TEMP/alloy"
+                  export ALLOY_BINARY="$RUNNER_TEMP/alloy"
+                  "$ALLOY_BINARY" validate scripts/laravel.alloy
+                  node scripts/check-audit-collector.mjs
+
             - name: Start and check Inertia SSR
               shell: bash
               run: |

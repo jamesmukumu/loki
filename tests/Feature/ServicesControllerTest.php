@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\File\File;
 
 test('authenticated users can open the service creation page', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->get(route('services.create'))
         ->assertOk()->assertInertia(fn (Assert $page) => $page->component('Services/Create'));
@@ -25,7 +25,7 @@ test('guests cannot open the service creation page', function () {
 
 test('admin form submissions create drafts and redirect with a success message', function () {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->withHeader('X-Inertia', 'true')->post(route('services.store'), [
         'name' => 'Web Design', 'description' => 'Websites for businesses.',
@@ -38,7 +38,7 @@ test('admin form submissions create drafts and redirect with a success message',
 
 test('admin form validation redirects with field errors and preserves entered text', function () {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->from(route('services.create'))->post(route('services.store'), [
         'name' => 'Web Design', 'description' => 'Websites for businesses.',
@@ -52,8 +52,8 @@ test('admin form validation redirects with field errors and preserves entered te
 test('authenticated users create services with server controlled ownership paths and slugs', function (string $extension, bool $published) {
     Storage::fake('public');
     Log::spy();
-    $user = User::factory()->create();
-    $other = User::factory()->create();
+    $user = User::factory()->admin()->create();
+    $other = User::factory()->admin()->create();
     $payload = [
         'name' => 'Web Design',
         'description' => 'Websites for businesses.',
@@ -82,15 +82,16 @@ test('authenticated users create services with server controlled ownership paths
     expect($service->user->is($user))->toBeTrue();
     expect($service->image_path)->toStartWith('services/')->not->toBe('untrusted/path.jpg');
     Storage::disk('public')->assertExists($service->image_path);
-    Log::shouldHaveReceived('info')->with('Service creation payload received.', Mockery::on(fn (array $context) => $context['payload'] === array_intersect_key($payload, array_flip(['name', 'description', 'is_published']))
-        && $context['image']['name'] === 'service.'.$extension
+    Log::shouldHaveReceived('info')->with('Service creation payload received.', Mockery::on(fn (array $context) => $context['payload']['name'] === $payload['name']
+        && $context['payload']['description']['redacted'] === true
+        && ! isset($context['image']['name']) && isset($context['image']['mime'], $context['image']['bytes'])
     ))->once();
     Log::shouldHaveReceived('info')->with('Service created.', ['service_id' => $service->id, 'user_id' => $user->id])->once();
 })->with(['jpg', 'png', 'webp'])->with([false, true]);
 
 test('descriptions of exactly 500 characters are accepted', function () {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $description = str_repeat('a', 500);
 
     $this->actingAs($user)->postJson(route('services.store'), [
@@ -114,7 +115,7 @@ test('guests receive 401 and cannot create services', function () {
 test('missing service fields return 422 and log validation errors', function () {
     Log::spy();
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->postJson(route('services.store'), [])
         ->assertUnprocessable()->assertJsonValidationErrors([
@@ -131,7 +132,7 @@ test('missing service fields return 422 and log validation errors', function () 
 
 test('invalid service fields return 422 without storing files or records', function (string $field, Closure $value, string $error) {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $payload = [
         'name' => 'Web Design', 'description' => 'Websites.',
         'image' => UploadedFile::fake()->image('service.jpg'),
@@ -160,7 +161,7 @@ test('invalid service fields return 422 without storing files or records', funct
 
 test('names without slug characters return 422', function () {
     Storage::fake('public');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->postJson(route('services.store'), [
         'name' => '!!!', 'description' => 'Websites.', 'image' => UploadedFile::fake()->image('service.jpg'),
@@ -186,7 +187,7 @@ test('database errors return 500 log the error and remove uploaded images', func
     Storage::fake('public');
     Exceptions::fake();
     Log::spy();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     DB::statement("CREATE TRIGGER fail_service_insert BEFORE INSERT ON services BEGIN SELECT RAISE(ABORT, 'service insert failed'); END");
 
     $this->actingAs($user)->postJson(route('services.store'), [
@@ -202,7 +203,7 @@ test('database errors return 500 log the error and remove uploaded images', func
 test('image storage errors return 500 without creating services', function () {
     Exceptions::fake();
     Log::spy();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $disk = Mockery::mock(FilesystemAdapter::class);
     $disk->shouldReceive('putFileAs')->once()->andReturn(false);
     Storage::shouldReceive('disk')->with('public')->andReturn($disk);
@@ -220,7 +221,7 @@ test('cleanup failures are logged without replacing the original database error'
     $storage = Storage::fake('public');
     Exceptions::fake();
     Log::spy();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     DB::statement("CREATE TRIGGER fail_service_insert BEFORE INSERT ON services BEGIN SELECT RAISE(ABORT, 'service insert failed'); END");
     $disk = Mockery::mock($storage);
     $deletion = $disk->shouldReceive('delete')->once();

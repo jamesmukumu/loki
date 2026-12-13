@@ -92,17 +92,12 @@
 .partners-track { display: flex; width: max-content; animation: partners-scroll 35s linear infinite; }
 .partners-carousel { cursor: pointer; }
 .partners-carousel:hover .partners-track { animation-play-state: paused; }
+.partners-carousel:focus-within .partners-track { animation-play-state: paused; }
 .partners-group { display: flex; flex-shrink: 0; }
 .partner-brand { display: flex; flex: 0 0 300px; justify-content: center; align-items: center; width: 300px; height: 170px; margin: 12px 0; padding: 0 16px; }
 @keyframes partners-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.partner-brand img { display: block; width: 240px; height: 110px; object-fit: contain; filter: grayscale(1) contrast(12) invert(1) brightness(.88); mix-blend-mode: screen; transition: filter .3s ease; }
-.partner-brand:hover img { filter: grayscale(1) contrast(12) invert(1) brightness(1); }
-.partner-flora img { width: 270px; height: 210px; }
-.partner-malaso img { width: 140px; height: 140px; }
-.partner-olanka img { filter: brightness(0) invert(1) brightness(.88); }
-.partner-olanka:hover img { filter: brightness(0) invert(1); }
-.partner-masai img { width: 270px; filter: grayscale(1) contrast(12) brightness(.88); }
-.partner-masai:hover img { filter: grayscale(1) contrast(12); }
+.partner-brand img { display: block; width: 240px; height: 110px; object-fit: contain; }
+.partner-brand:focus-visible { outline: 2px solid #60e9d7; outline-offset: -4px; }
 @media (max-width: 639px) { .partners-section { padding: 64px 16px 40px; } .partners-copy > p:last-child { font-size: 16px; } .partners-carousel { margin-top: 28px; } .partner-brand { max-width: 280px; height: 170px; padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .partners-track { width: 100%; animation: none; } .partners-group { width: 100%; flex-wrap: wrap; justify-content: center; } .partners-group[aria-hidden="true"] { display: none; } .partners-carousel { mask-image: none; } .partner-brand img { transition: none; } }
 .brand-gradient { background-image: var(--brand-gradient); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }

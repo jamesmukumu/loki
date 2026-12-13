@@ -1,12 +1,8 @@
-const partners = [
-    { name: 'Nested Nurturers', logo: 'nested-nurturers.webp', style: 'partner-nested' },
-    { name: 'Flora Advocates', logo: 'flora-advocates.png', style: 'partner-flora' },
-    { name: 'Malaso Africa Safaris', logo: 'malaso-africa-safaris.png', style: 'partner-malaso' },
-    { name: 'Olanka Safaris', logo: 'olanka-safaris.png', style: 'partner-olanka' },
-    { name: 'Masai Mara Trips', logo: 'masai-mara-trips.png', style: 'partner-masai' },
-];
+import { usePage } from '@inertiajs/react';
 
 export default function PartnersSection() {
+    const { partners = [] } = usePage().props;
+    if (partners.length === 0) return null;
     return (
         <section className="partners-section" aria-labelledby="partners-heading">
             <div className="partners-copy">
@@ -19,9 +15,9 @@ export default function PartnersSection() {
                     {[0, 1].map((copy) => (
                         <div className="partners-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>
                             {partners.map((partner) => (
-                                <div className={`partner-brand ${partner.style}`} key={partner.name}>
-                                    <img src={`/images/partners/${partner.logo}`} alt={copy === 0 ? partner.name : ''} width="260" height="140" />
-                                </div>
+                                <a className="partner-brand" key={partner.id} href={partner.website_link} target="_blank" rel="noopener noreferrer" tabIndex={copy === 1 ? -1 : undefined} aria-label={copy === 0 ? partner.name : undefined}>
+                                    <img src={partner.image_url} alt={copy === 0 ? partner.name : ''} width="260" height="140" loading="lazy" />
+                                </a>
                             ))}
                         </div>
                     ))}

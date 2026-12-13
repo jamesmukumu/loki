@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\AuditLogger;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Password;
 
 class SendPasswordResetEmail implements ShouldBeEncrypted, ShouldQueue
 {
+    use AuditsExecution;
     use Queueable;
 
     public int $tries = 3;
@@ -19,7 +21,10 @@ class SendPasswordResetEmail implements ShouldBeEncrypted, ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public User $user, public string $token) {}
+    public function __construct(public User $user, public string $token)
+    {
+        $this->auditRequestId = AuditLogger::requestId();
+    }
 
     public function backoff(): array
     {
@@ -28,10 +33,13 @@ class SendPasswordResetEmail implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(): void
     {
-        if (! Password::broker()->tokenExists($this->user, $this->token)) {
-            return;
-        }
+        $this->auditedExecution(function (): bool {
+            if (! Password::broker()->tokenExists($this->user, $this->token)) {
+                return false;
+            }
+            $this->user->notify(new ResetPassword($this->token));
 
-        $this->user->notify(new ResetPassword($this->token));
+            return true;
+        });
     }
 }

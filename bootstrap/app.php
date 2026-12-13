@@ -1,11 +1,14 @@
 <?php
 
+use App\AuditLogger;
+use App\Http\Middleware\AuditRequests;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(AuditRequests::class);
         $middleware->encryptCookies(except: ['loki-theme']);
         $middleware->web(append: [
             HandleInertiaRequests::class,
@@ -23,6 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontReportDuplicates();
+        $exceptions->report(function (Throwable $exception): void {
+            AuditLogger::event('exception.reported', AuditLogger::exceptionContext($exception), 'error');
+        });
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            AuditLogger::rejected($request, $exception, $response->getStatusCode());
+            AuditRequests::finish($request, $response);
+
+            return $response;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
