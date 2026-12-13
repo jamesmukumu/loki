@@ -52,6 +52,64 @@ loki.process "laravel" {
   }
 }
 
+local.file_match "activity" {
+  path_targets = [{"__path__" = "/var/log/loki-app/activity-*.log", "service_name" = "loki-app-activity", "environment" = "production"}]
+  sync_period = "10s"
+}
+
+loki.source.file "activity" {
+  targets = local.file_match.activity.targets
+  forward_to = [loki.process.activity.receiver]
+  tail_from_end = false
+}
+
+loki.process "activity" {
+  forward_to = [loki.write.cloud.receiver]
+  stage.drop {
+    longer_than = "20KB"
+    drop_counter_reason = "oversized_activity"
+  }
+  stage.json {
+    drop_malformed = true
+    expressions = {
+      schema = "context.schema_version", event = "context.event", level = "context.level",
+      timestamp = "context.timestamp", request_id = "context.request_id", actor_id = "context.actor_id",
+      route = "context.route", status = "context.status", method = "context.method", duration_ms = "context.duration_ms",
+      resource_type = "context.resource_type", resource_id = "context.resource_id", outcome = "context.outcome",
+      exception = "context.exception", sqlstate = "context.sqlstate", job_type = "context.job_type", attempt = "context.attempt",
+      validation_fields = "context.validation_fields", changed_fields = "context.changed_fields",
+      payload_name = "context.payload.name", payload_slug = "context.payload.slug", payload_service_slug = "context.payload.service_slug",
+      payload_published = "context.payload.published", payload_is_published = "context.payload.is_published", payload_is_resolved = "context.payload.is_resolved",
+      payload_website = "context.payload.website_link", uploads = "context.uploads",
+      social = "context.payload.social_media_accounts",
+      payload_field_count = "context.payload_field_count", redacted_field_count = "context.redacted_field_count",
+    }
+  }
+  stage.template {
+    source = "audit_valid"
+    template = `{{ if and (eq (printf "%v" .schema) "1") (regexMatch "^(request[.](started|completed|rejected|failed)|exception[.]reported|auth[.](login|failed|logout|lockout|password_reset|password_changed|reset_requested)|enquiry[.]created|consultation[.]updated|contact[.]saved|service[.](saved|deleted|publication)|partner[.](saved|deleted|publication)|profile[.](updated|deleted)|upload[.](saved|failed|cleanup_failed)|queue[.](processing|completed|skipped|retrying|failed)|monitoring[.]smoke)$" (printf "%v" .event)) (regexMatch "^(info|warning|error)$" (printf "%v" .level)) (regexMatch "^[0-9a-fA-F-]{36}$" (printf "%v" .request_id)) }}true{{ else }}false{{ end }}`
+  }
+  stage.labels {
+    values = {audit_valid = "audit_valid", level = "level"}
+  }
+  stage.match {
+    selector = "{audit_valid!=\"true\"}"
+    action = "drop"
+  }
+  // Reconstruct the record, rather than forwarding arbitrary JSON context.
+  // Personal fields, unknown keys, original messages and exception text are omitted.
+  stage.template {
+    source = "safe_activity"
+    template = `{{ $social := list }}{{ if .social }}{{ range $account := (fromJson .social) }}{{ $social = append $social (dict "link" (get $account "link") "icon" (get $account "icon")) }}{{ end }}{{ end }}{{ $uploads := list }}{{ if .uploads }}{{ range $upload := (fromJson .uploads) }}{{ $uploads = append $uploads (dict "bytes" (get $upload "bytes") "mime" (get $upload "mime") "valid" (get $upload "valid")) }}{{ end }}{{ end }}{{ $payload := dict "name" .payload_name "slug" .payload_slug "service_slug" .payload_service_slug "published" .payload_published "is_published" .payload_is_published "is_resolved" .payload_is_resolved "website_link" .payload_website "social_media_accounts" $social }}{{ dict "schema_version" 1 "event" .event "level" .level "timestamp" .timestamp "request_id" .request_id "actor_id" .actor_id "route" .route "method" .method "status" .status "duration_ms" .duration_ms "resource_type" .resource_type "resource_id" .resource_id "outcome" .outcome "exception" .exception "sqlstate" .sqlstate "job_type" .job_type "attempt" .attempt "validation_fields" .validation_fields "changed_fields" .changed_fields "payload_field_count" .payload_field_count "redacted_field_count" .redacted_field_count "uploads" $uploads "payload" $payload | toJson }}`
+  }
+  stage.output {
+    source = "safe_activity"
+  }
+  stage.label_drop {
+    values = ["filename", "audit_valid"]
+  }
+}
+
 loki.write "cloud" {
   endpoint {
     url = sys.env("GRAFANA_LOKI_URL")

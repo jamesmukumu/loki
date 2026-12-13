@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 test('admins can upload JPG and PNG profile pictures up to 2 MB into private storage', function (string $extension) {
     Storage::fake('local');
     Storage::fake('public');
-    $user = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+    $user = User::factory()->admin()->create(['is_admin' => true, 'role' => 'admin']);
     $photo = UploadedFile::fake()->image('profile.'.$extension)->size(2048);
 
     $this->actingAs($user)->post(route('profile.photo.store'), ['profile_photo' => $photo])
@@ -27,7 +27,7 @@ test('admins can upload JPG and PNG profile pictures up to 2 MB into private sto
 test('uploading a replacement removes the previous photo', function () {
     Storage::fake('local');
     Storage::disk('local')->put('profilephotos/previous.png', 'previous image');
-    $user = User::factory()->create(['profile_photo' => 'profilephotos/previous.png']);
+    $user = User::factory()->admin()->create(['profile_photo' => 'profilephotos/previous.png']);
 
     $this->actingAs($user)->post(route('profile.photo.store'), [
         'profile_photo' => UploadedFile::fake()->image('replacement.png'),
@@ -42,7 +42,7 @@ test('uploading a replacement removes the previous photo', function () {
 test('oversized pictures are rejected without replacing the existing picture', function () {
     Storage::fake('local');
     Storage::disk('local')->put('profilephotos/previous.png', 'previous image');
-    $user = User::factory()->create(['profile_photo' => 'profilephotos/previous.png']);
+    $user = User::factory()->admin()->create(['profile_photo' => 'profilephotos/previous.png']);
 
     $this->actingAs($user)->post(route('profile.photo.store'), [
         'profile_photo' => UploadedFile::fake()->image('oversized.jpg')->size(2049),
@@ -55,7 +55,7 @@ test('oversized pictures are rejected without replacing the existing picture', f
 
 test('unsupported files and invalid image content are rejected', function (string $kind) {
     Storage::fake('local');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $sourcePhoto = match ($kind) {
         'gif' => UploadedFile::fake()->image('animation.gif'),
         'svg' => UploadedFile::fake()->createWithContent('vector.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'),
@@ -74,7 +74,7 @@ test('unsupported files and invalid image content are rejected', function (strin
 
 test('a profile picture is required for the upload endpoint', function () {
     Storage::fake('local');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->post(route('profile.photo.store'), [])
         ->assertSessionHasErrors(['profile_photo' => 'Choose a profile picture to upload.']);
@@ -97,8 +97,8 @@ test('the photo route serves only the signed in users image with private cache h
     $photo = UploadedFile::fake()->image('avatar.png');
     $bytes = file_get_contents($photo->getPathname());
     $path = $photo->store('profilephotos', 'local');
-    $user = User::factory()->create(['profile_photo' => $path]);
-    $other = User::factory()->create(['profile_photo' => 'profilephotos/other.png']);
+    $user = User::factory()->admin()->create(['profile_photo' => $path]);
+    $other = User::factory()->admin()->create(['profile_photo' => 'profilephotos/other.png']);
     Storage::disk('local')->put($other->profile_photo, 'another photo');
 
     $this->actingAs($user)->get(route('profile.photo.show', ['user_id' => $other->id, 'path' => $other->profile_photo]))
@@ -110,7 +110,7 @@ test('the photo route serves only the signed in users image with private cache h
 
 test('users without a stored image get 404 and an initials fallback', function () {
     Storage::fake('local');
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->actingAs($user)->get(route('profile.photo.show'))->assertNotFound();
     $this->get('/profile')->assertInertia(fn (Assert $page) => $page->where('auth.user.profile_photo_url', null));
@@ -118,7 +118,7 @@ test('users without a stored image get 404 and an initials fallback', function (
 
 test('missing stored photo files return 404', function () {
     Storage::fake('local');
-    $user = User::factory()->create(['profile_photo' => 'profilephotos/missing.png']);
+    $user = User::factory()->admin()->create(['profile_photo' => 'profilephotos/missing.png']);
 
     $this->actingAs($user)->get(route('profile.photo.show'))->assertNotFound();
 });
@@ -127,7 +127,7 @@ test('deleting an account also removes its private profile picture', function ()
     Storage::fake('local');
     $path = 'profilephotos/deleted.png';
     Storage::disk('local')->put($path, 'old image');
-    $user = User::factory()->create(['profile_photo' => $path]);
+    $user = User::factory()->admin()->create(['profile_photo' => $path]);
 
     $this->actingAs($user)->delete('/profile', ['password' => 'password'])->assertRedirect('/');
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AuditLogger;
 use App\EnquiryService;
 use App\Http\Requests\ConsultationIndexRequest;
 use App\Http\Requests\UpdateConsultationStatusRequest;
@@ -50,6 +51,7 @@ class ConsultationController extends Controller
     {
         $enquiry->is_resolved = $request->boolean('is_resolved');
         $enquiry->save();
+        AuditLogger::saved('consultation.updated', $enquiry);
 
         return back()->with('success', $enquiry->is_resolved ? 'Enquiry marked as resolved.' : 'Enquiry reopened.');
     }

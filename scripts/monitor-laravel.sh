@@ -12,6 +12,18 @@ cd "$APP_DIR"
 config="$APP_DIR/scripts/laravel.alloy"
 token="$APP_DIR/shared/grafana-loki-token"
 [ -s "$token" ] || { echo "Grafana token file missing." >&2; exit 1; }
+# Reuse connection settings from the active collector on normal application deploys.
+# Tokens remain in the existing mounted secret file and are never inspected here.
+if [ "${GRAFANA_LOKI_URL:-}" = "" ] || [ "${GRAFANA_LOKI_INSTANCE_ID:-}" = "" ]; then
+    settings=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$COLLECTOR" 2>/dev/null | awk '/^GRAFANA_LOKI_(URL|INSTANCE_ID)=/' || true)
+    if [ "${GRAFANA_LOKI_URL:-}" = "" ]; then
+        GRAFANA_LOKI_URL=$(printf '%s\n' "$settings" | sed -n 's/^GRAFANA_LOKI_URL=//p')
+    fi
+    if [ "${GRAFANA_LOKI_INSTANCE_ID:-}" = "" ]; then
+        GRAFANA_LOKI_INSTANCE_ID=$(printf '%s\n' "$settings" | sed -n 's/^GRAFANA_LOKI_INSTANCE_ID=//p')
+    fi
+fi
+export GRAFANA_LOKI_URL GRAFANA_LOKI_INSTANCE_ID
 [ "${GRAFANA_LOKI_URL:-}" != "" ] && [ "${GRAFANA_LOKI_INSTANCE_ID:-}" != "" ] ||
     { echo "Grafana connection settings missing." >&2; exit 1; }
 case "$GRAFANA_LOKI_URL" in https://logs-*.grafana.net/loki/api/v1/push) ;; *) exit 1;; esac
@@ -91,24 +103,33 @@ done
 [ "$ready" -eq 1 ] || { echo "Alloy did not start tailing Laravel’s log." >&2; exit 1; }
 baseline=$(printf '%s\n' "$snapshot" | sent)
 
-# One application-generated synthetic event, without a request or customer data.
-docker exec "$APP" php -r '
+# Generate and verify each kind separately, without request or customer data.
+for smoke_kind in error activity; do
+baseline=$(metrics | sent)
+docker exec --env "AUDIT_SMOKE_KIND=$smoke_kind" "$APP" php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-Illuminate\Support\Facades\Log::channel("single")->error("Grafana monitoring setup smoke test");
+if (getenv("AUDIT_SMOKE_KIND") === "activity") {
+    App\AuditLogger::event("monitoring.smoke", ["outcome" => "smoke_test"]);
+} else {
+    Illuminate\Support\Facades\Log::channel("single")->error("Grafana monitoring setup smoke test");
+}
 '
+accepted=0
 for attempt in $(seq 1 20); do
     after=$(metrics | sent)
     if [ "$after" -gt "$baseline" ]; then
-        if [ "$renamed" -eq 1 ]; then
-            docker rm "$PREVIOUS" >/dev/null ||
-                echo "Collector is healthy; previous container cleanup remains." >&2
-        fi
-        echo "Grafana Cloud accepted a Laravel error after the smoke test."
-        exit 0
+        accepted=1
+        break
     fi
     sleep 2
 done
-echo "Alloy started, but Grafana Cloud acceptance was not verified." >&2
-exit 1
+[ "$accepted" -eq 1 ] || { echo "Grafana acceptance after $smoke_kind smoke test was not verified." >&2; exit 1; }
+done
+if [ "$renamed" -eq 1 ]; then
+    docker rm "$PREVIOUS" >/dev/null ||
+        echo "Collector is healthy; previous container cleanup remains." >&2
+fi
+echo "Grafana Cloud accepted logs after the error and activity smoke tests."
+exit 0

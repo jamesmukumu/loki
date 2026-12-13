@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AuditLogger;
 use App\Http\Requests\SaveContactRequest;
 use App\Models\contacts;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,6 +36,7 @@ class ContactsController extends Controller
         }
 
         Log::info('contact.created contact_id='.$contact->getKey());
+        AuditLogger::saved('contact.saved', $contact);
 
         return to_route('contacts.index')->with('success', 'Contact details created successfully.');
     }
@@ -47,6 +49,7 @@ class ContactsController extends Controller
         if ($contact->isDirty() && $contact->saveOrFail()) {
             Log::info('contact.updated contact_id='.$contact->getKey());
         }
+        AuditLogger::saved('contact.saved', $contact);
 
         return to_route('contacts.index')->with('success', 'Contact details updated successfully.');
     }

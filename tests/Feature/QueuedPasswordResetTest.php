@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Queue;
 test('password reset requests return after queueing without sending email inline', function () {
     Queue::fake();
     Notification::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->from('/forgot-password')->post('/forgot-password', ['email' => $user->email])
         ->assertRedirect('/forgot-password')->assertSessionHasNoErrors()
@@ -25,7 +25,7 @@ test('password reset requests return after queueing without sending email inline
 test('the worker delivers a usable reset link from an encrypted database job', function () {
     config(['queue.default' => 'database']);
     Notification::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
 
@@ -52,7 +52,7 @@ test('the worker delivers a usable reset link from an encrypted database job', f
 
 test('repeated requests retain password broker throttling without duplicate jobs', function () {
     Queue::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
 
     $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasNoErrors();
     $this->post('/forgot-password', ['email' => $user->email])->assertSessionHasErrors('email');
@@ -72,7 +72,7 @@ test('invalid and unknown email requests do not queue reset emails', function ()
 test('the worker does not send expired reset links', function () {
     Notification::fake();
     $this->freezeTime();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $token = Password::broker()->createToken($user);
     $this->travel(config('auth.passwords.'.config('auth.defaults.passwords').'.expire') + 1)->minutes();
 
@@ -83,7 +83,7 @@ test('the worker does not send expired reset links', function () {
 
 test('the worker does not send consumed reset links', function () {
     Notification::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $token = Password::broker()->createToken($user);
     Password::broker()->deleteToken($user);
 
@@ -93,7 +93,7 @@ test('the worker does not send consumed reset links', function () {
 });
 
 test('transient delivery failures propagate so the job can be retried', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->admin()->create();
     $token = Password::broker()->createToken($user);
     Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP unavailable'));
 

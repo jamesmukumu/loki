@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\AuditLogger;
 use App\Http\Requests\StoreEnquiryRequest;
 use App\Jobs\SendEnquiryConfirmation;
 use App\Models\enquiries;
@@ -22,6 +23,8 @@ class EnquiryController extends Controller
 
             return $enquiry;
         });
+
+        AuditLogger::saved('enquiry.created', $enquiry);
 
         return redirect('/#contact')->with('enquiryReference', $enquiry->ref);
     }

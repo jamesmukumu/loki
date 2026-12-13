@@ -8,7 +8,7 @@ export default function Login({ status, canResetPassword }) {
         event.preventDefault();
         post(route('login'), { onFinish: () => reset('password') });
     }
-    return <GuestLayout title="Welcome back." subtitle="Sign in to keep good things moving." footer={<>New to the workspace? <Link href={route('register')}>Create an account</Link></>}>
+    return <GuestLayout title="Welcome back." subtitle="Sign in to keep good things moving." footer="Access is available to existing administrators.">
         <Head title="Log in" />
         {status && <p className="workspace-notice" role="status">{status}</p>}
         <form className="auth-form" onSubmit={submit}>
