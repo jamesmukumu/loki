@@ -1,0 +1,87 @@
+name: Vultr host metrics
+on:
+  workflow_dispatch:
+  push:
+    branches: [ops/loki-vultr-metrics]
+    paths: [.github/workflows/vultr-metrics.yml]
+permissions: {}
+concurrency:
+  group: loki-production-deployment
+  cancel-in-progress: false
+jobs:
+  vultr-metrics:
+    runs-on: ubuntu-latest
+    environment: vps-production
+    steps:
+      - uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+      - name: Preflight and connect the metrics-only collector
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.VPS_SSH_HOST }}
+          SSH_USER: ${{ secrets.VPS_SSH_USER }}
+          SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+          SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
+          METRICS_URL: ${{ vars.GRAFANA_METRICS_URL }}
+          METRICS_USER: ${{ vars.GRAFANA_METRICS_INSTANCE_ID }}
+          METRICS_TOKEN: ${{ secrets.GRAFANA_METRICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$SSH_HOST" = 96.30.206.116 || { echo 'Vultr destination mismatch; no changes made.'; exit 1; }
+          install -d -m 700 "$HOME/.ssh"
+          umask 077
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          remote() { ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "$@"; }
+          remote 'docker inspect --format="{{.State.Running}}" loki-website | grep -qx true && df -h /'
+          if [[ -z "$METRICS_URL" || -z "$METRICS_USER" || -z "$METRICS_TOKEN" ]]; then
+            echo 'Vultr preflight completed; no install. Grafana metrics credentials are required.'
+            exit 0
+          fi
+          [[ "$METRICS_URL" =~ ^https://prometheus-[a-z0-9-]+\.grafana\.net/api/prom/push$ && "$METRICS_USER" =~ ^[0-9]+$ && "$METRICS_TOKEN" =~ ^[a-zA-Z0-9_-]+$ ]]
+          remote 'if docker container inspect loki-vultr-metrics >/dev/null 2>&1; then echo "Collector exists; not replacing it."; exit 1; fi; umask 077; mkdir -p .loki-vultr-metrics; chmod 700 .loki-vultr-metrics'
+          printf 'METRICS_URL=%s\nMETRICS_USER=%s\nMETRICS_TOKEN=%s\n' "$METRICS_URL" "$METRICS_USER" "$METRICS_TOKEN" | remote 'umask 077; cat > .loki-vultr-metrics/credentials.env'
+          remote 'umask 077; cat > .loki-vultr-metrics/config.alloy' <<'ALLOY'
+          prometheus.exporter.unix "host" {
+            rootfs_path = "/host"
+            procfs_path = "/host/proc"
+            sysfs_path = "/host/sys"
+          }
+          discovery.relabel "host" {
+            targets = prometheus.exporter.unix.host.targets
+            rule {
+              target_label = "instance"
+              replacement = "loki-vultr"
+            }
+          }
+          prometheus.scrape "host" {
+            targets = discovery.relabel.host.output
+            scrape_interval = "60s"
+            job_name = "integrations/node_exporter"
+            forward_to = [prometheus.remote_write.cloud.receiver]
+          }
+          prometheus.remote_write "cloud" {
+            endpoint {
+              url = sys.env("METRICS_URL")
+              basic_auth {
+                username = sys.env("METRICS_USER")
+                password = sys.env("METRICS_TOKEN")
+              }
+            }
+          }
+          ALLOY
+          remote 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          image=grafana/alloy:v1.22.1@sha256:74a1164f67d9ca7aa08e2d83cbe757bfcc1347376f89b90ac41ab1b668881ee9
+          dir="$HOME/.loki-vultr-metrics"
+          config="$dir/config.alloy:/etc/alloy/config.alloy:ro"
+          docker run --rm --network none --env-file "$dir/credentials.env" -v "$config" "$image" validate /etc/alloy/config.alloy
+          docker run -d --name loki-vultr-metrics --restart unless-stopped --network host --env-file "$dir/credentials.env" -v "$config" --mount type=bind,src=/,dst=/host,readonly,bind-propagation=rslave -v loki-vultr-metrics-data:/var/lib/alloy "$image" run --server.http.listen-addr=127.0.0.1:12346 --storage.path=/var/lib/alloy /etc/alloy/config.alloy >/dev/null
+          for i in $(seq 1 12); do
+            if curl -fsS http://127.0.0.1:12346/-/ready >/dev/null 2>&1; then echo 'Vultr metrics collector is ready; verify samples in Grafana.'; exit 0; fi
+            sleep 2
+          done
+          docker rm -f loki-vultr-metrics >/dev/null
+          echo 'Collector did not become ready; removed metrics container only.'
+          exit 1
+          REMOTE
