@@ -38,7 +38,7 @@ jobs:
             echo 'Vultr preflight completed; no install. Grafana metrics credentials are required.'
             exit 0
           fi
-          [[ "$METRICS_URL" =~ ^https://prometheus-[a-z0-9-]+\.grafana\.net/api/prom/push$ && "$METRICS_USER" =~ ^[0-9]+$ && "$METRICS_TOKEN" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$METRICS_URL" =~ ^https://prometheus-[a-z0-9-]+\.grafana\.net/api/prom/push$ && "$METRICS_USER" =~ ^[0-9]+$ && "$METRICS_TOKEN" =~ ^glc_[a-zA-Z0-9_+/=-]+$ ]]
           remote 'if docker container inspect loki-vultr-metrics >/dev/null 2>&1; then echo "Collector exists; not replacing it."; exit 1; fi; umask 077; mkdir -p .loki-vultr-metrics; chmod 700 .loki-vultr-metrics'
           printf 'METRICS_URL=%s\nMETRICS_USER=%s\nMETRICS_TOKEN=%s\n' "$METRICS_URL" "$METRICS_USER" "$METRICS_TOKEN" | remote 'umask 077; cat > .loki-vultr-metrics/credentials.env'
           remote 'umask 077; cat > .loki-vultr-metrics/config.alloy' <<'ALLOY'
