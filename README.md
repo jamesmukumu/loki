@@ -12,7 +12,7 @@ Loki builds thoughtful software products and digital experiences for people and 
 - Vite 8
 - PrimeReact 10 and PrimeIcons
 - Tailwind CSS 3 with the PrimeUI plugin
-- PostgreSQL for application data
+- MySQL 8.4+ for application data
 - Node.js 22 for frontend builds and Inertia SSR
 
 ## Requirements
@@ -23,7 +23,7 @@ Install the following tools before setting up the project:
 - Composer 2
 - Node.js 22 or newer
 - npm
-- PostgreSQL
+- MySQL 8.4 or newer
 
 Docker is also supported for running the application and its Inertia SSR server together.
 
@@ -45,7 +45,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Update the database values in `.env`, then run the migrations:
+Create a MySQL database named `loki` with the `utf8mb4` character set. Update the database credentials in `.env` (`DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=loki`), then run the migrations:
 
 ```bash
 php artisan migrate
@@ -81,7 +81,7 @@ Build the production image:
 docker build -t loki-website .
 ```
 
-Run it with the required application environment variables, including `APP_KEY` and the PostgreSQL connection values:
+Run it with the required application environment variables, including `APP_KEY` and the MySQL connection values. The MySQL host must be reachable from inside the container; use `host.docker.internal` for a host-managed database on Docker Desktop:
 
 ```bash
 docker run --env-file .env -p 8500:8000 loki-website
@@ -112,6 +112,8 @@ Run the application test suite with:
 ```bash
 php artisan test --compact
 ```
+
+The default test suite uses SQLite in memory. CI also checks MySQL 8.4 compatibility against an isolated `loki_test` database, covering model casts, migrations, authentication, sessions, queues, enquiries, contacts, and partners.
 
 The GitHub Actions workflow also installs dependencies, builds the client and SSR bundles, runs the tests, and checks that the Inertia SSR server starts successfully.
 

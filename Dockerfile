@@ -26,8 +26,8 @@ RUN npm run build
 
 FROM php:8.4-cli-alpine3.22 AS app
 
-RUN apk add --no-cache curl libstdc++ libgcc postgresql-dev supervisor oniguruma-dev \
-    && docker-php-ext-install pdo_pgsql pcntl mbstring \
+RUN apk add --no-cache curl libstdc++ libgcc supervisor oniguruma-dev \
+    && docker-php-ext-install pdo_mysql pcntl mbstring \
     && rm -rf /var/cache/apk/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
