@@ -12,6 +12,21 @@ jobs:
     verify:
         runs-on: ubuntu-latest
 
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: testing
+                    MYSQL_ROOT_HOST: '%'
+                    MYSQL_DATABASE: loki_test
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping --host=127.0.0.1 --password=testing"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+
         env:
             APP_ENV: testing
             DB_CONNECTION: sqlite
@@ -28,7 +43,7 @@ jobs:
               uses: shivammathur/setup-php@v2
               with:
                   php-version: '8.4'
-                  extensions: mbstring, pdo_sqlite, fileinfo, gd
+                  extensions: mbstring, pdo_sqlite, pdo_mysql, fileinfo, gd
                   coverage: none
 
             - name: Set up Node.js
@@ -66,6 +81,26 @@ jobs:
 
             - name: Run application tests
               run: php artisan test --compact
+
+            - name: Verify MySQL compatibility
+              env:
+                  DB_CONNECTION: mysql
+                  DB_HOST: 127.0.0.1
+                  DB_PORT: 3306
+                  DB_DATABASE: loki_test
+                  DB_USERNAME: root
+                  DB_PASSWORD: testing
+                  DB_URL: ''
+                  INERTIA_SSR_ENABLED: 'false'
+              run: >-
+                  php artisan test --compact
+                  tests/Feature/DatabaseCompatibilityTest.php
+                  tests/Feature/AdminConsultationsTest.php
+                  tests/Feature/ContactsControllerTest.php
+                  tests/Feature/PartnerManagementTest.php
+                  tests/Feature/DatabaseSessionTest.php
+                  tests/Feature/QueuedPasswordResetTest.php
+                  tests/Feature/Auth
 
             - name: Verify Grafana collector filtering
               env:

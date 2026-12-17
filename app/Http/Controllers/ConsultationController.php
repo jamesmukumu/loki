@@ -23,7 +23,7 @@ class ConsultationController extends Controller
             $query->where(function (Builder $query) use ($search): void {
                 $query->whereLike('name', '%'.$search.'%')
                     ->orWhereLike('email', '%'.$search.'%')
-                    ->orWhereRaw('CAST(ref AS TEXT) LIKE ?', ['%'.$search.'%']);
+                    ->orWhereRaw('CAST(ref AS CHAR) LIKE ?', ['%'.$search.'%']);
             });
         }
 

@@ -37,7 +37,7 @@ return new class extends Migration
             $table->string('primary_phone_number')->nullable(false);
             $table->string('secondary_phone_number')->nullable(true);
             $table->string('email')->nullable(false);
-            $table->tinyText('office_location');
+            $table->string('office_location', 255);
             $table->json('social_media_accounts')->nullable(false);
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
         });
