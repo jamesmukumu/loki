@@ -1,4 +1,4 @@
-name: Loki VPS runtime storage check
+name: Loki VPS runtime recovery
 
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   runtime-storage:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Diagnose Loki runtime storage and prune unused build cache'
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Temporarily recover Loki runtime space'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: vps-production
@@ -21,7 +21,7 @@ jobs:
         uses: webfactory/ssh-agent@v0.9.1
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
-      - name: Diagnose runtime storage, prune only unused build cache, verify health
+      - name: Recover runtime headroom without restarting services
         env:
           SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
           SSH_USER: ${{ secrets.VPS_SSH_USER }}
@@ -35,24 +35,29 @@ jobs:
           ssh -T -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/loki_known_hosts" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" sh -s <<'REMOTE'
           set -eu
-          echo '=== Runtime storage before cleanup ==='
-          df -hP / /run /opt/loki
-          df -iP / /run
-          findmnt -n -o FSTYPE,OPTIONS --target /run
-          free -m
-          echo '=== Runtime directories by size (KiB) ==='
-          du -x -k -d 2 /run 2>/dev/null | sort -nr | head -n 20 || true
-          echo '=== Docker usage before cleanup ==='
-          docker system df
           app_before=$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' loki-website)
-          echo '=== Unused build cache older than one hour ==='
-          result=$(docker builder prune --all --force --filter 'until=1h')
-          printf '%s\n' "$result" | tail -n 1
-          echo '=== Storage after cleanup ==='
-          df -hP / /run /opt/loki
-          docker system df
+          test "$(findmnt -n -o FSTYPE --mountpoint /run)" = tmpfs
+          echo '=== Before ==='
+          df -hP / /run
+          free -m
+          set -- $(df -Pk /run | awk 'NR==2 {print $2, $4}')
+          [ "$#" -eq 2 ]
+          if [ "$2" -lt 24576 ]; then
+            [ "$1" -ge 90000 ] && [ "$1" -le 105000 ] || { echo 'Unexpected /run size; no change made'; exit 1; }
+            available=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+            [ "${available:-0}" -ge 131072 ] || { echo 'Insufficient available RAM; no change made'; exit 1; }
+            echo 'Increasing the live /run tmpfs limit to 128 MiB without unmounting it'
+            if [ "$(id -u)" -eq 0 ]; then
+              mount -o remount,nosuid,nodev,noexec,size=128M /run
+            else
+              sudo -n mount -o remount,nosuid,nodev,noexec,size=128M /run
+            fi
+          fi
+          echo '=== After ==='
+          df -hP / /run
+          findmnt -n -o FSTYPE,OPTIONS --mountpoint /run
+          [ "$(df -Pk /run | awk 'NR==2 {print $4}')" -ge 24576 ]
           test "$app_before" = "$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' loki-website)"
-          echo 'Loki container unchanged'
           printf 'Loki health HTTP: '
           curl -fsS --max-time 8 --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8500/up
           REMOTE
