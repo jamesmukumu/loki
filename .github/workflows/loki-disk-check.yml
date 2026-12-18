@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   runtime-storage:
-    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1 && github.event.head_commit.message == 'Temporarily recover Loki runtime space'
+    if: github.repository == 'jamesmukumu/loki' && github.ref == 'refs/heads/ops/loki-disk-check-dec11' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: vps-production
