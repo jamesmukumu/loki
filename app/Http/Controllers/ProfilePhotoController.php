@@ -19,11 +19,18 @@ class ProfilePhotoController extends Controller
         $disk = Storage::disk('local');
 
         abort_unless($path && $disk->exists($path), 404);
+        abort_if($request->has('u') && $request->query('u') !== (string) $request->user()->id, 404);
+        abort_if($request->has('v') && $request->query('v') !== hash('sha256', $path), 404);
 
-        return $disk->response($path, null, [
-            'Cache-Control' => 'private, no-store',
+        $response = $disk->response($path, null, [
+            'Cache-Control' => 'private, max-age=300, must-revalidate',
             'X-Content-Type-Options' => 'nosniff',
+            'Vary' => 'Cookie',
         ]);
+        $response->setEtag(hash('sha256', $request->user()->id.':'.$path));
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     public function store(ProfilePhotoRequest $request): RedirectResponse

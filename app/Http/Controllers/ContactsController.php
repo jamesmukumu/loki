@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\AuditLogger;
+use App\ContactDetails;
 use App\Http\Requests\SaveContactRequest;
 use App\Models\contacts;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -17,7 +18,7 @@ class ContactsController extends Controller
     public function index(): Response
     {
         return Inertia::render('Contacts/Edit', [
-            'contact' => contacts::query()->first()?->only(contacts::PUBLIC_FIELDS),
+            'contact' => ContactDetails::get(),
             'socialIcons' => contacts::SOCIAL_ICONS,
         ]);
     }

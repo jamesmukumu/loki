@@ -9,6 +9,7 @@ use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ServicesController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\partners;
 use App\Models\services;
 use Illuminate\Foundation\Application;
@@ -67,7 +68,9 @@ Route::middleware(['auth', 'can:access-admin'])->group(function () {
     Route::get('/dashboard/consultations/{enquiry}', [ConsultationController::class, 'show'])->name('consultations.show');
     Route::patch('/dashboard/consultations/{enquiry}/status', [ConsultationController::class, 'update'])->name('consultations.status');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::get('/profile/photo', [ProfilePhotoController::class, 'show'])->name('profile.photo.show');
+    Route::get('/profile/photo', [ProfilePhotoController::class, 'show'])
+        ->withoutMiddleware(HandleInertiaRequests::class)
+        ->name('profile.photo.show');
     Route::post('/profile/photo', [ProfilePhotoController::class, 'store'])->name('profile.photo.store');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

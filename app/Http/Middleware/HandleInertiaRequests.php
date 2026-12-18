@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\contacts;
+use App\ContactDetails;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
@@ -32,11 +32,18 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $contactDetails = function () use ($request): ?array {
+            if (! $request->attributes->has('contacts.public')) {
+                $request->attributes->set('contacts.public', ['details' => ContactDetails::get()]);
+            }
+
+            return $request->attributes->get('contacts.public')['details'];
+        };
 
         return [
             ...parent::share($request),
-            'contactDetails' => fn () => contacts::query()->first()?->only(contacts::PUBLIC_FIELDS),
-            'contactSetupRequired' => fn () => ($user?->can('access-admin') ?? false) && ! contacts::query()->exists(),
+            'contactDetails' => $contactDetails,
+            'contactSetupRequired' => fn () => ($user?->can('access-admin') ?? false) && $contactDetails() === null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'enquiryReference' => fn () => $request->session()->get('enquiryReference'),
@@ -49,7 +56,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? [
                     ...$user->toArray(),
                     'profile_photo_url' => $user->profile_photo
-                        ? route('profile.photo.show', ['v' => hash('sha256', $user->profile_photo)])
+                        ? route('profile.photo.show', ['u' => $user->id, 'v' => hash('sha256', $user->profile_photo)])
                         : null,
                 ] : null,
             ],
