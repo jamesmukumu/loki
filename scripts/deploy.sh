@@ -18,7 +18,45 @@ if [ ! -f "$APP_DIR/.env" ]; then
     exit 1
 fi
 
-docker build --tag "$IMAGE_NAME" "$APP_DIR"
+# Refuse to overwrite a recovery container retained after an interrupted deploy.
+if docker container inspect "$ROLLBACK_NAME" >/dev/null 2>&1; then
+    echo "A previous release still needs recovery; not replacing containers." >&2
+    exit 1
+fi
+
+report_storage() {
+    echo "Deployment storage usage (blocks, inodes, and Docker objects):"
+    docker_root=$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)
+    set -- "$APP_DIR" /run
+    if [ -n "$docker_root" ]; then
+        set -- "$@" "$docker_root"
+    fi
+    df -h "$@" || true
+    df -i "$@" || true
+    docker system df || true
+}
+
+report_storage
+echo "Reclaiming old unused build cache and dangling images before building."
+# Keep recent cache; never prune containers, networks, or persistent volumes.
+if docker builder prune --all --force --filter 'until=24h' \
+    && docker image prune --force --filter 'until=168h'; then
+    report_storage
+else
+    cleanup_status=$?
+    echo "Docker cache cleanup failed; leaving the current app running." >&2
+    report_storage
+    exit "$cleanup_status"
+fi
+
+if docker build --tag "$IMAGE_NAME" "$APP_DIR"; then
+    :
+else
+    build_status=$?
+    echo "Image build failed; leaving the current app running. Check block and inode usage, especially /run." >&2
+    report_storage
+    exit "$build_status"
+fi
 
 # Apply pending migrations only. Any error stops deployment before replacement.
 docker run --rm --env-file "$APP_DIR/.env" --entrypoint php \
@@ -26,12 +64,6 @@ docker run --rm --env-file "$APP_DIR/.env" --entrypoint php \
 
 docker volume create "$UPLOAD_VOLUME" >/dev/null
 docker volume create "$LOG_VOLUME" >/dev/null
-
-# Refuse to overwrite a recovery container retained after an interrupted deploy.
-if docker container inspect "$ROLLBACK_NAME" >/dev/null 2>&1; then
-    echo "A previous release still needs recovery; not replacing containers." >&2
-    exit 1
-fi
 
 rollback() {
     status=$?
