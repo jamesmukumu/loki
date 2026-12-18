@@ -95,6 +95,8 @@ jobs:
               run: >-
                   php artisan test --compact
                   tests/Feature/DatabaseCompatibilityTest.php
+                  tests/Feature/PerformanceCacheTest.php
+                  tests/Feature/ProfilePhotoTest.php
                   tests/Feature/AdminConsultationsTest.php
                   tests/Feature/ContactsControllerTest.php
                   tests/Feature/PartnerManagementTest.php

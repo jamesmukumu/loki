@@ -32,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AuditLogger::event('exception.reported', AuditLogger::exceptionContext($exception), 'error');
         });
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if ($request->is('profile/photo')) {
+                $response->headers->set('Cache-Control', 'private, no-store');
+                $response->setVary('Cookie', false);
+            }
             AuditLogger::rejected($request, $exception, $response->getStatusCode());
             AuditRequests::finish($request, $response);
 

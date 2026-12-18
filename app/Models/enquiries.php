@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\DashboardData;
 use App\EnquiryService;
 use Database\Factories\EnquiriesFactory;
 use Godruoyi\Snowflake\Snowflake;
@@ -28,6 +29,8 @@ class enquiries extends Model
         static::creating(function (self $enquiry): void {
             $enquiry->ref = app(Snowflake::class)->id();
         });
+        static::saved(fn (self $enquiry) => $enquiry->getConnection()->afterCommit(fn () => DashboardData::forget()));
+        static::deleted(fn (self $enquiry) => $enquiry->getConnection()->afterCommit(fn () => DashboardData::forget()));
     }
 
     protected static function newFactory(): EnquiriesFactory

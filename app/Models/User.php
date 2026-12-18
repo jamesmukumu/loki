@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\DashboardData;
 use App\Jobs\SendPasswordResetEmail;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
@@ -17,6 +18,11 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (self $user) => $user->getConnection()->afterCommit(fn () => DashboardData::forget()));
+    }
 
     public function sendPasswordResetNotification($token): void
     {

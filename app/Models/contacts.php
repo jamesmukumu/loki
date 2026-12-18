@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\ContactDetails;
 use Database\Factories\ContactsFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,12 @@ class contacts extends Model
     public const SOCIAL_ICONS = ['facebook', 'instagram', 'youtube', 'linkedin', 'x', 'tiktok', 'whatsapp', 'telegram', 'github', 'website'];
 
     protected $fillable = self::PUBLIC_FIELDS;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $contact) => $contact->getConnection()->afterCommit(fn () => ContactDetails::forget()));
+        static::deleted(fn (self $contact) => $contact->getConnection()->afterCommit(fn () => ContactDetails::forget()));
+    }
 
     protected static function newFactory(): ContactsFactory
     {
