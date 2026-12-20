@@ -30,7 +30,6 @@ export default function Edit({ contact, socialIcons }) {
         <section className="workspace-panel">
             <header className="panel-heading"><div><span className="workspace-eyebrow">LET’S CONNECT</span><h2>{contact ? 'Update contact details' : 'Set up contact details'}</h2></div></header>
             <form onSubmit={submit} className="contact-admin-form">
-                {errors.contact && <p className="field-error" role="alert">{errors.contact}</p>}
                 <fieldset disabled={processing} className="contact-admin-fields">
                     <legend className="sr-only">Company contact details</legend>
                     <div className="grid gap-6 sm:grid-cols-2">{fields.map(([name, label, type, placeholder, required]) => <AuthField key={name} id={name} label={label} type={type} placeholder={placeholder} required={required} maxLength={type === 'tel' ? 40 : 255} value={data[name]} onChange={event => setData(name, event.target.value)} error={errors[name]} />)}</div>
