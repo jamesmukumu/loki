@@ -48,7 +48,6 @@ export default function Index({ services, filters }) {
         <Modal show={Boolean(selected)} maxWidth="md" closeable={!deletion.processing} onClose={() => setSelected(null)}>
             <form className="workspace service-delete-dialog" onSubmit={remove}>
                 <span className="workspace-eyebrow">MANAGE SERVICES</span><DialogTitle as="h2">Delete service?</DialogTitle><p>“{selected?.name}” and its image will be permanently deleted.</p>
-                {Object.values(deletion.errors).map(error => <p className="field-error" key={error} role="alert">{error}</p>)}
                 <div className="service-row-actions"><button type="button" className="workspace-text-link" disabled={deletion.processing} onClick={() => setSelected(null)}>Cancel</button><button type="submit" className="workspace-button service-delete-confirm" disabled={deletion.processing}>{deletion.processing ? 'Deleting…' : 'Delete service'}</button></div>
             </form>
         </Modal>
