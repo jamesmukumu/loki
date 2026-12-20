@@ -5,6 +5,7 @@ import { PrimeReactProvider } from 'primereact/api';
 import ReactDOMServer from 'react-dom/server';
 import { route } from '../../vendor/tightenco/ziggy';
 
+import AdminNotifications from '@/Components/AdminNotifications';
 import ThemeProvider from '@/Components/ThemeProvider';
 import { createAppStore } from '@/Store';
 
@@ -31,6 +32,7 @@ createServer((page) =>
             return (
                 <ThemeProvider store={store}><PrimeReactProvider value={{ ripple: true }}>
                     <App {...props} />
+                    <AdminNotifications initialPage={props.initialPage} />
                 </PrimeReactProvider></ThemeProvider>
             );
         },
