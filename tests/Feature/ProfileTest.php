@@ -24,7 +24,8 @@ test('profile information can be updated', function () {
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect('/profile');
+        ->assertRedirect('/profile')
+        ->assertSessionHas('success', 'Profile information updated.');
 
     $user->refresh();
 
