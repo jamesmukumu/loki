@@ -31,7 +31,6 @@ export default function Index({ partners, filters }) {
                 <button className="workspace-button" disabled={search.processing}>Apply</button><Link href={route('partners.index')} className="workspace-text-link">Reset</Link>
             </form>
             {search.errors.search && <p className="field-error" role="alert">{search.errors.search}</p>}
-            {publication.errors.published && <p className="field-error" role="alert">{publication.errors.published}</p>}
             <div className="consultation-table-wrap"><table className="consultation-table"><thead><tr><th>Partner</th><th>Website</th><th>Contact</th><th>Created by</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                 {partners.data.length === 0 ? <tr><td colSpan="6">No partners found. Create a partner to get started.</td></tr> : partners.data.map(partner => <tr key={partner.id}>
                     <td><div className="partner-table-name"><img src={partner.image_url} alt="" width="56" height="40" /><Link href={route('partners.edit', partner.id)}>{partner.name}</Link></div></td>
