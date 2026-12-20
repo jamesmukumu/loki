@@ -9,8 +9,6 @@
 .workspace-icon-button:hover { color: var(--ws-accent); background: var(--ws-soft); }
 .workspace-text-link { display: inline-flex; align-items: center; gap: 10px; color: var(--ws-ink); font-size: 13px; font-weight: 600; }
 .workspace-text-link:hover, .auth-options a:hover, .auth-footer a:hover { color: var(--ws-accent); }
-.workspace-notice { display: flex; align-items: center; gap: 8px; padding: 14px 18px; margin-bottom: 20px; color: #21806e; background: #eaf9f2; border: 1px solid #c6e9dc; border-radius: 10px; font-size: 14px; }
-.dark .workspace-notice { background: #16382f; color: #88dbc0; border-color: #315448; }
 .field-error { font-size: 12px; line-height: 1.5; color: #dc3657; margin-top: 5px; }
 .dark .field-error { color: #ff96ae; }
 .auth-page { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; }
