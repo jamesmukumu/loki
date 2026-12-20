@@ -17,7 +17,7 @@ const navigation = [
 
 export default function AuthenticatedLayout({ children, title = 'Overview', subtitle, header }) {
     const { props, url } = usePage();
-    const { auth, flash } = props;
+    const { auth } = props;
     const [open, setOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
     const [mobile, setMobile] = useState(false);
@@ -88,7 +88,7 @@ export default function AuthenticatedLayout({ children, title = 'Overview', subt
         </aside>
         <div className="admin-main">
             <header className="admin-topbar"><div className="topbar-location"><button type="button" className="workspace-icon-button" aria-label={mobile ? "Open navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={mobile ? open : !collapsed} aria-controls="admin-navigation" onClick={toggleSidebar}><i className="pi pi-bars" aria-hidden="true" /></button><span>Workspace</span><i className="pi pi-angle-right" aria-hidden="true" /><strong>{title}</strong></div><div className="topbar-actions"><ThemeToggle /><div className="account-wrap" ref={account}><button className="account-button" aria-expanded={accountOpen} aria-controls="account-menu" onClick={() => setAccountOpen(!accountOpen)}><UserAvatar user={auth.user} className="account-avatar" /><span className="account-name">{auth.user.name}</span><i className="pi pi-angle-down" aria-hidden="true" /></button>{accountOpen && <div className="account-menu" id="account-menu"><Link href={route('profile.edit')}>Your profile</Link><Link href={route('logout')} method="post" as="button">Sign out <i className="pi pi-sign-out" aria-hidden="true" /></Link></div>}</div></div></header>
-            <main className="admin-content"><div className="page-heading"><div><span className="workspace-eyebrow">LOKI / WORKSPACE</span>{header || <h1>{title}</h1>}{subtitle && <p>{subtitle}</p>}</div></div>{flash?.success && <div className="workspace-notice" role="status"><i className="pi pi-check-circle" aria-hidden="true" /> {flash.success}</div>}{children}</main>
+            <main className="admin-content"><div className="page-heading"><div><span className="workspace-eyebrow">LOKI / WORKSPACE</span>{header || <h1>{title}</h1>}{subtitle && <p>{subtitle}</p>}</div></div>{children}</main>
         </div>
     </div>;
 }

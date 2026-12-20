@@ -7,6 +7,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { PrimeReactProvider } from 'primereact/api';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 
+import AdminNotifications from '@/Components/AdminNotifications';
 import ThemeProvider from '@/Components/ThemeProvider';
 import { createAppStore } from '@/Store';
 
@@ -23,7 +24,10 @@ createInertiaApp({
         const { store } = createAppStore(props.initialPage.props.theme?.preference, true);
         const application = (
             <ThemeProvider store={store}>
-                <PrimeReactProvider value={{ ripple: true }}><App {...props} /></PrimeReactProvider>
+                <PrimeReactProvider value={{ ripple: true }}>
+                    <App {...props} />
+                    <AdminNotifications initialPage={props.initialPage} />
+                </PrimeReactProvider>
             </ThemeProvider>
         );
         if (el.hasChildNodes()) hydrateRoot(el, application);

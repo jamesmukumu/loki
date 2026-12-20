@@ -26,6 +26,6 @@ class PasswordController extends Controller
         ]);
         AuditLogger::event('auth.password_changed', ['resource_id' => $request->user()->id, 'outcome' => 'updated']);
 
-        return back();
+        return back()->with('success', 'Password updated.');
     }
 }
