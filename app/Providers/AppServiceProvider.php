@@ -50,7 +50,8 @@ class AppServiceProvider extends ServiceProvider
                 AuditLogger::event($name, ['actor_id' => isset($event->user) ? $event->user?->getAuthIdentifier() : null], in_array($name, ['auth.failed', 'auth.lockout'], true) ? 'warning' : 'info');
             });
         }
-        Vite::prefetch(concurrency: 3);
+        // Public bundles are served from the same origin, even behind TLS termination.
+        Vite::createAssetPathsUsing(fn (string $path): string => '/'.ltrim($path, '/'));
         $this->registerQueueAudit();
     }
 

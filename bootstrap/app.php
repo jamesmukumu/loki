@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AuditRequests::class);
+        // Trust the HTTPS scheme only from explicitly configured proxy addresses.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_PROTO);
         $middleware->encryptCookies(except: ['loki-theme']);
         $middleware->web(append: [
             HandleInertiaRequests::class,
