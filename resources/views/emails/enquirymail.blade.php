@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <meta name="supported-color-schemes" content="light">
-    <title>Your enquiry #{{ $enquiry->ref }} | Loki Technologies</title>
+    <title>Your enquiry #{{ $enquiry->ref }} | Loki</title>
     <style>
         @import url('https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap');
 
@@ -42,7 +42,7 @@
                     <tr>
                         <td class="section" bgcolor="#ffffff" style="padding:12px 40px; border-bottom:1px solid #e8ebef;">
                             <a href="{{ url('/') }}" style="display:inline-block;">
-                                <img src="{{ asset('images/loki-logo-.png') }}" alt="Loki Technologies" width="240" style="width:240px; max-width:100%; height:auto;">
+                                <img src="{{ asset('images/loki-logo-.png') }}" alt="Loki" width="240" style="width:240px; max-width:100%; height:auto;">
                             </a>
                         </td>
                     </tr>
@@ -81,10 +81,10 @@
                     </tr>
                     <tr>
                         <td class="section" bgcolor="#041322" style="padding:28px 40px;">
-                            <p style="margin:0; color:#f1f5f9; font-size:15px; font-weight:500;">Loki Technologies</p>
+                            <p style="margin:0; color:#f1f5f9; font-size:15px; font-weight:500;">Loki</p>
                             <p style="margin:10px 0 0; color:#aeb9c7; font-size:13px; line-height:1.75;">Software, apps and websites built with clarity.<br>Nairobi, Kenya</p>
                             <p style="margin:18px 0 0; font-size:13px; line-height:1.7;"><a href="mailto:hello@loki.technology" style="color:#70e9dd;">hello@loki.technology</a></p>
-                            <p style="margin:22px 0 0; padding-top:18px; border-top:1px solid #30404e; color:#aeb9c7; font-size:11px; line-height:1.6;">&copy; {{ date('Y') }} Loki Technologies. Innovate with intent.</p>
+                            <p style="margin:22px 0 0; padding-top:18px; border-top:1px solid #30404e; color:#aeb9c7; font-size:11px; line-height:1.6;">&copy; {{ date('Y') }} Loki. Innovate with intent.</p>
                         </td>
                     </tr>
                 </table>

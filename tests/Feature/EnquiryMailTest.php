@@ -13,7 +13,7 @@ test('the job sends the confirmation to the submitter and copies James', functio
         return $mail->hasTo($enquiry->email)
             && $mail->hasCc('jamesmukumu03@gmail.com')
             && $mail->enquiry->is($enquiry)
-            && $mail->envelope()->subject === 'We received your enquiry | Loki Technologies';
+            && $mail->envelope()->subject === 'We received your enquiry | Loki';
     });
     Mail::assertSentCount(1);
 });

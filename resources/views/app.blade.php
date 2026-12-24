@@ -21,8 +21,6 @@
             })();
         </script>
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
-
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
@@ -32,6 +30,44 @@
         @viteReactRefresh
         @vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead
+        @unless($__inertiaSsrResponse ?? null)
+            @if($page['component'] === 'Welcome')
+                @php
+                    $seo = $page['props']['seo'];
+                    $organization = [
+                        '@context' => 'https://schema.org',
+                        '@type' => 'Organization',
+                        'name' => 'Loki',
+                        'url' => $seo['url'],
+                        'logo' => $seo['url'].'images/loki-logo-.png',
+                        'description' => $seo['description'],
+                    ];
+                @endphp
+                <title inertia>{{ $seo['title'] }} | Loki</title>
+                <meta inertia="description" name="description" content="{{ $seo['description'] }}">
+                <meta inertia="robots" name="robots" content="index, follow, max-image-preview:large">
+                <link inertia="canonical" rel="canonical" href="{{ $seo['url'] }}">
+                <meta inertia="og-locale" property="og:locale" content="en_KE">
+                <meta inertia="og-type" property="og:type" content="website">
+                <meta inertia="og-site-name" property="og:site_name" content="Loki">
+                <meta inertia="og-title" property="og:title" content="{{ $seo['title'] }} | Loki">
+                <meta inertia="og-description" property="og:description" content="{{ $seo['description'] }}">
+                <meta inertia="og-url" property="og:url" content="{{ $seo['url'] }}">
+                <meta inertia="og-image" property="og:image" content="{{ $seo['image'] }}">
+                <meta inertia="og-image-width" property="og:image:width" content="1600">
+                <meta inertia="og-image-height" property="og:image:height" content="1068">
+                <meta inertia="og-image-alt" property="og:image:alt" content="{{ $seo['image_alt'] }}">
+                <meta inertia="twitter-card" name="twitter:card" content="summary_large_image">
+                <meta inertia="twitter-title" name="twitter:title" content="{{ $seo['title'] }} | Loki">
+                <meta inertia="twitter-description" name="twitter:description" content="{{ $seo['description'] }}">
+                <meta inertia="twitter-image" name="twitter:image" content="{{ $seo['image'] }}">
+                <meta inertia="twitter-image-alt" name="twitter:image:alt" content="{{ $seo['image_alt'] }}">
+                <script inertia="organization" type="application/ld+json">@json($organization)</script>
+            @else
+                <title inertia>Loki</title>
+                <meta inertia="robots" name="robots" content="noindex, nofollow">
+            @endif
+        @endunless
     </head>
     <body class="font-sans antialiased">
         @inertia

@@ -26,8 +26,8 @@ class Enquirymail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            replyTo: [new Address('hello@loki.technology', 'Loki Technologies')],
-            subject: 'We received your enquiry | Loki Technologies',
+            replyTo: [new Address('hello@loki.technology', 'Loki')],
+            subject: 'We received your enquiry | Loki',
         );
     }
 
