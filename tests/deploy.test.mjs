@@ -20,6 +20,8 @@ function runDeployment(overrides = {}, withEnvironment = true) {
                 VPS_APP_DIR: directory.replaceAll('\\', '/'),
                 DEPLOY_SCRIPT: script,
                 MOCK_RECOVERY: '0',
+                MOCK_BUILD_STATUS: '17',
+                MOCK_GATEWAY: '172.17.0.1',
                 MOCK_PRUNE_STATUS: '0',
                 MOCK_DIAGNOSTIC_STATUS: '0',
                 ...overrides,
@@ -35,10 +37,14 @@ docker() {
         'system df') return "$MOCK_DIAGNOSTIC_STATUS" ;;
         'builder prune') return "$MOCK_PRUNE_STATUS" ;;
         'image prune') return 0 ;;
-        'build --tag') return 17 ;;
+        'build --tag') return "$MOCK_BUILD_STATUS" ;;
+        'network inspect') printf '%s\\n' "$MOCK_GATEWAY" ;;
+        'run --rm'|'volume create'|'run --detach') return 0 ;;
+        'exec loki-website') return 0 ;;
         *) echo 'Unexpected Docker mutation' >&2; return 99 ;;
     esac
 }
+curl() { return 0; }
 df() {
     printf 'DF %s\\n' "$*" >&2
     return "$MOCK_DIAGNOSTIC_STATUS"
@@ -93,4 +99,18 @@ test('a missing environment file prevents cleanup and building', () => {
     assert.equal(status, 1);
     assert.match(output, /Missing production environment file/);
     assert.doesNotMatch(output, /DOCKER/);
+});
+
+test('deploy configures the actual bridge gateway as the HTTPS proxy', () => {
+    const { status, output } = runDeployment({ MOCK_BUILD_STATUS: '0', MOCK_GATEWAY: '172.19.0.1' });
+    assert.equal(status, 0);
+    assert.match(output, /DOCKER network inspect bridge/);
+    assert.match(output, /DOCKER run --detach .*--env TRUSTED_PROXY_IPS=172\.19\.0\.1/);
+});
+
+test('missing bridge gateway stops replacement before migrations or container changes', () => {
+    const { status, output } = runDeployment({ MOCK_BUILD_STATUS: '0', MOCK_GATEWAY: '' });
+    assert.equal(status, 1);
+    assert.match(output, /Cannot determine the Docker bridge gateway/);
+    assert.doesNotMatch(output, /DOCKER (run|volume create|stop|rm)/);
 });

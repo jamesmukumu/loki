@@ -48,7 +48,7 @@ export default function Welcome({ services = [], seo }) {
                     </div>
                     <div className="loki-hero-art">
                         {/* Photo: Kampus Production / Pexels https://www.pexels.com/photo/8204353/ */}
-                        <img className="loki-hero-image rounded-2xl" src="/images/loki-hero-workspace.jpg" alt={seo.image_alt} width="1600" height="1068" fetchPriority="high" />
+                        <img className="loki-hero-image rounded-none" src="/images/loki-hero-workspace.jpg" alt={seo.image_alt} width="1600" height="1068" fetchPriority="high" />
                     </div>
                 </div>
             </section>

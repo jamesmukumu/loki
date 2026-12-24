@@ -58,6 +58,14 @@ else
     exit "$build_status"
 fi
 
+# The host reverse proxy reaches this default-bridge container through its gateway.
+# Trust only that address and only the original scheme (not forwarded host or IP).
+TRUSTED_PROXY_IP=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+if [ -z "$TRUSTED_PROXY_IP" ]; then
+    echo "Cannot determine the Docker bridge gateway; leaving the current app running." >&2
+    exit 1
+fi
+
 # Apply pending migrations only. Any error stops deployment before replacement.
 docker run --rm --env-file "$APP_DIR/.env" --entrypoint php \
     "$IMAGE_NAME" artisan migrate --force --no-interaction
@@ -130,6 +138,7 @@ docker run --detach \
     --stop-timeout 90 \
     --env-file "$APP_DIR/.env" \
     --env PORT=8000 \
+    --env "TRUSTED_PROXY_IPS=$TRUSTED_PROXY_IP" \
     --mount "type=volume,src=$UPLOAD_VOLUME,dst=/var/www/html/storage/app" \
     --mount "type=volume,src=$LOG_VOLUME,dst=$LOG_DIR" \
     --publish "$APP_PORT:8000" \

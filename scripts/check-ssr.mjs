@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+
+// Check the actual production client build, including when this runs in Docker.
+const build = new URL('../public/build/', import.meta.url);
+async function checkClientSourceMaps() {
+    const manifest = JSON.parse(await readFile(new URL('manifest.json', build), 'utf8'));
+    const chunks = [...new Set(Object.values(manifest).map(chunk => chunk.file).filter(file => file.endsWith('.js')))];
+    assert.ok(chunks.length > 0);
+
+    for (const file of chunks) {
+        const script = await readFile(new URL(file, build), 'utf8');
+        const mapName = file.split('/').at(-1) + '.map';
+        assert.ok(script.includes('//# sourceMappingURL=' + mapName), file);
+        const map = JSON.parse(await readFile(new URL(file + '.map', build), 'utf8'));
+        assert.equal(map.version, 3, file);
+        assert.ok(map.sources.length > 0, file);
+    }
+}
+await checkClientSourceMaps();
+console.log('Production client source maps passed.');
 
 // Run the deployed artifact outside the repository, without node_modules.
 const directory = await mkdtemp(join(tmpdir(), 'loki-ssr-'));
@@ -73,6 +92,7 @@ try {
     assert.ok(body.length, `SSR returned an empty response: ${logs}`);
     const rendered = JSON.parse(body);
     assert.ok(rendered.body.includes('We make technology feel'), 'Expected server-rendered Loki homepage content');
+    assert.ok(rendered.body.includes('class="loki-hero-image rounded-none"'), 'Expected square hero image corners');
     const head = rendered.head.join('');
     assert.equal((head.match(/<title\b/g) || []).length, 1);
     assert.ok(head.includes('Software Development &amp; Web Design in Kenya | Loki') || head.includes('Software Development & Web Design in Kenya | Loki'));
