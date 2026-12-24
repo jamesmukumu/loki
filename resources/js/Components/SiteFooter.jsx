@@ -8,7 +8,7 @@ export default function SiteFooter() {
         <FooterGroup title="Services" links={['Custom software', 'Web development', 'Mobile apps', 'Online platforms']} />
         <FooterGroup title="Explore" links={['What we do', 'Our approach', 'About Loki', 'Contact']} anchors={['#services', '#approach', '#about', '#contact']} />
         {contact && <div><h3 className="font-semibold text-white">Contact</h3><a className="mt-4 block break-words hover:text-teal-300" href={'mailto:' + contact.email}>{contact.email}</a>{[contact.primary_phone_number, contact.secondary_phone_number].filter(Boolean).map(phone => <a key={phone} className="mt-3 block hover:text-teal-300" href={'tel:' + phone.replace(/[^+0-9]/g, '')}>{phone}</a>)}<p className="mt-3">{contact.office_location}</p></div>}
-    </div><div className="mt-12 border-t border-white/15 pt-6 text-sm text-slate-400">© {new Date().getFullYear()} Loki Technologies. Innovate with intent.</div></div></footer>;
+    </div><div className="mt-12 border-t border-white/15 pt-6 text-sm text-slate-400">© {new Date().getFullYear()} Loki. Innovate with intent.</div></div></footer>;
 }
 
 function FooterGroup({ title, links, anchors = [] }) { return <div><h3 className="font-semibold text-white">{title}</h3><div className="mt-4 space-y-3">{links.map((link, index) => <a key={link} href={anchors[index] || '#contact'} className="block hover:text-teal-300">{link}</a>)}</div></div>; }

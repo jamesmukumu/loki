@@ -47,6 +47,13 @@ try {
         body: JSON.stringify({
             component: 'Welcome', url: '/', version: 'smoke-test',
             props: {
+                seo: {
+                    title: 'Software Development & Web Design in Kenya',
+                    description: 'Loki builds websites, mobile apps, custom CMS and ERP systems, IoT and AI solutions in Kenya. Grow your business with software development and SEO services.',
+                    url: 'https://lokitechnologies.co.ke/',
+                    image: 'https://lokitechnologies.co.ke/images/loki-hero-workspace.jpg',
+                    image_alt: 'Woman working with data on two computer monitors',
+                },
                 auth: { user: null }, laravelVersion: '13', phpVersion: '8.4',
                 ziggy: {
                     url: 'http://localhost', port: null, defaults: {}, location: 'http://localhost',
@@ -65,7 +72,13 @@ try {
     const body = await response.text();
     assert.ok(body.length, `SSR returned an empty response: ${logs}`);
     const rendered = JSON.parse(body);
-    assert.ok(rendered.body.includes('Loki Technologies'), 'Expected server-rendered Loki homepage content');
+    assert.ok(rendered.body.includes('We make technology feel'), 'Expected server-rendered Loki homepage content');
+    const head = rendered.head.join('');
+    assert.equal((head.match(/<title\b/g) || []).length, 1);
+    assert.ok(head.includes('Software Development &amp; Web Design in Kenya | Loki') || head.includes('Software Development & Web Design in Kenya | Loki'));
+    assert.ok(head.includes('rel="canonical"') && head.includes('https://lokitechnologies.co.ke/'));
+    assert.ok(head.includes('name="description"') && head.includes('property="og:image"') && head.includes('name="twitter:card"'));
+    assert.ok(head.includes('application/ld+json'));
     console.log('Standalone SSR health and page rendering passed without node_modules.');
 } finally {
     if (server && server.exitCode === null) {

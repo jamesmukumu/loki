@@ -9,13 +9,13 @@ import AdminNotifications from '@/Components/AdminNotifications';
 import ThemeProvider from '@/Components/ThemeProvider';
 import { createAppStore } from '@/Store';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = 'Loki';
 
 createServer((page) =>
     createInertiaApp({
         page,
         render: ReactDOMServer.renderToString,
-        title: (title) => `${title} - ${appName}`,
+        title: (title) => `${title} | ${appName}`,
         resolve: (name) =>
             resolvePageComponent(
                 `./Pages/${name}.jsx`,

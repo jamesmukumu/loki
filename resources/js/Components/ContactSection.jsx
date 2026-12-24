@@ -122,7 +122,7 @@ export default function ContactSection() {
                 <form ref={formElement} onSubmit={submit} noValidate aria-busy={processing} className="contact-form border-t-4 border-slate-950 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8 lg:p-10">
                     <div className="grid gap-6 sm:grid-cols-2">
                         <Field label="Your name" {...fieldProps('name')} />
-                        <Field label="Work email" type="email" {...fieldProps('email')} />
+                        <Field label="Email" type="email" {...fieldProps('email')} />
                         <Field label="Phone" type="tel" {...fieldProps('phone_number')} />
                         <div>
                             <label htmlFor="service_needed" className="mb-2 block text-sm font-semibold text-slate-950">What do you need?</label>
